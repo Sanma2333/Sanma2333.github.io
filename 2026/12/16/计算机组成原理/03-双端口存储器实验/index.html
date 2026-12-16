@@ -1,0 +1,641 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>计算机组成原理实验三：双端口存储器实验零基础操作手册 | ＊☆SanmaのBlog☆＊</title><meta name="author" content="Sanma"><meta name="copyright" content="Sanma"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="本实验要建立的概念同一片 RAM 有左右两个独立端口：  左端口接数据总线 DBUS，用 AR1 给地址，既能读也能写； 右端口接指令总线 INS&#x2F;IR，用 AR2 给地址，本实验台把它固定成只读，用于取指令； 两个端口地址不同，可以同时工作；地址相同且同时访问时可能冲突，BUSYL&#x2F;BUSYR 会提示忙。  本机使用 IDT7132 的低 8 位地址，因此实验可访问 00H～FFH 共 256">
+<meta property="og:type" content="article">
+<meta property="og:title" content="计算机组成原理实验三：双端口存储器实验零基础操作手册">
+<meta property="og:url" content="https://sanma2333.github.io/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/03-%E5%8F%8C%E7%AB%AF%E5%8F%A3%E5%AD%98%E5%82%A8%E5%99%A8%E5%AE%9E%E9%AA%8C/index.html">
+<meta property="og:site_name" content="＊☆SanmaのBlog☆＊">
+<meta property="og:description" content="本实验要建立的概念同一片 RAM 有左右两个独立端口：  左端口接数据总线 DBUS，用 AR1 给地址，既能读也能写； 右端口接指令总线 INS&#x2F;IR，用 AR2 给地址，本实验台把它固定成只读，用于取指令； 两个端口地址不同，可以同时工作；地址相同且同时访问时可能冲突，BUSYL&#x2F;BUSYR 会提示忙。  本机使用 IDT7132 的低 8 位地址，因此实验可访问 00H～FFH 共 256">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://sanma2333.github.io/img/avatar.jpg">
+<meta property="article:published_time" content="2026-12-16T01:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-16T14:23:32.853Z">
+<meta property="article:author" content="Sanma">
+<meta property="article:tag" content="TEC-9">
+<meta property="article:tag" content="双端口RAM">
+<meta property="article:tag" content="IDT7132">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://sanma2333.github.io/img/avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "计算机组成原理实验三：双端口存储器实验零基础操作手册",
+  "url": "https://sanma2333.github.io/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/03-%E5%8F%8C%E7%AB%AF%E5%8F%A3%E5%AD%98%E5%82%A8%E5%99%A8%E5%AE%9E%E9%AA%8C/",
+  "image": "https://sanma2333.github.io/img/avatar.jpg",
+  "datePublished": "2026-12-16T01:30:00.000Z",
+  "dateModified": "2026-12-16T14:23:32.853Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Sanma",
+      "url": "https://sanma2333.github.io"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/logo.jpg"><link rel="canonical" href="https://sanma2333.github.io/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/03-%E5%8F%8C%E7%AB%AF%E5%8F%A3%E5%AD%98%E5%82%A8%E5%99%A8%E5%AE%9E%E9%AA%8C/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//fonts.googleapis.com" crossorigin=""/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.0"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        const data = { value }
+
+        if (ttl != null) {
+          data.expiry = Date.now() + ttl * 86400000
+        }
+
+        localStorage.setItem(key, JSON.stringify(data))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Titillium+Web&amp;display=swap" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '计算机组成原理实验三：双端口存储器实验零基础操作手册',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><meta name="generator" content="Hexo 7.3.0"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">10</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">19</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">3</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">＊☆SanmaのBlog☆＊</span></a><a class="nav-page-title" href="/"><span class="site-name">计算机组成原理实验三：双端口存储器实验零基础操作手册</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">计算机组成原理实验三：双端口存储器实验零基础操作手册</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-16T01:30:00.000Z" title="发表于 2026-12-16 09:30:00">2026-12-16</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-16T14:23:32.853Z" title="更新于 2026-12-16 22:23:32">2026-12-16</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/">计算机组成原理</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="本实验要建立的概念"><a href="#本实验要建立的概念" class="headerlink" title="本实验要建立的概念"></a>本实验要建立的概念</h1><p>同一片 RAM 有左右两个独立端口：</p>
+<ul>
+<li>左端口接数据总线 <code>DBUS</code>，用 <code>AR1</code> 给地址，既能读也能写；</li>
+<li>右端口接指令总线 <code>INS/IR</code>，用 <code>AR2</code> 给地址，本实验台把它固定成只读，用于取指令；</li>
+<li>两个端口地址不同，可以同时工作；地址相同且同时访问时可能冲突，<code>BUSYL/BUSYR</code> 会提示忙。</li>
+</ul>
+<p>本机使用 IDT7132 的低 8 位地址，因此实验可访问 <code>00H</code>～<code>FFH</code> 共 256 个字节。</p>
+<p><img src="/images/computer-organization/exp3-dual-port-ram.png" alt="双端口存储器电路"></p>
+<h2 id="1-读懂三个数据路径"><a href="#1-读懂三个数据路径" class="headerlink" title="1. 读懂三个数据路径"></a>1. 读懂三个数据路径</h2><h3 id="1-1-给左端口设置地址"><a href="#1-1-给左端口设置地址" class="headerlink" title="1.1 给左端口设置地址"></a>1.1 给左端口设置地址</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">SW7...SW0 --SW_BUS--&gt; DBUS --LDAR1/T4--&gt; AR1 -&gt; RAM 左端口地址</span><br></pre></td></tr></table></figure>
+
+<p>设置地址时必须 <code>CEL=0</code>，避免 RAM 同时把数据送上 DBUS 或发生误写。</p>
+<h3 id="1-2-左端口写-RAM"><a href="#1-2-左端口写-RAM" class="headerlink" title="1.2 左端口写 RAM"></a>1.2 左端口写 RAM</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">SW7...SW0 --SW_BUS--&gt; DBUS --CEL=1,LRW=0,T3上升沿--&gt; RAM[AR1]</span><br></pre></td></tr></table></figure>
+
+<h3 id="1-3-左右端口读"><a href="#1-3-左右端口读" class="headerlink" title="1.3 左右端口读"></a>1.3 左右端口读</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">左读：RAM[AR1] --CEL=1,LRW=1--&gt; DBUS 指示灯</span><br><span class="line"></span><br><span class="line">右读：RAM[AR2] --CER=1--&gt; 指令总线 --LDIR/T4--&gt; IR 指示灯</span><br></pre></td></tr></table></figure>
+
+<h2 id="2-信号解释"><a href="#2-信号解释" class="headerlink" title="2. 信号解释"></a>2. 信号解释</h2><table>
+<thead>
+<tr>
+<th>信号</th>
+<th>1 时</th>
+<th>0 时</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>LDAR1</code></td>
+<td>T4 上升沿把 DBUS 装入 AR1</td>
+<td>AR1 保持</td>
+</tr>
+<tr>
+<td><code>AR1_INC</code></td>
+<td>T4 上升沿 AR1 加 1</td>
+<td>不自增；不得与 LDAR1 同时为 1</td>
+</tr>
+<tr>
+<td><code>CEL</code></td>
+<td>选中左端口</td>
+<td>禁止左端口读写</td>
+</tr>
+<tr>
+<td><code>LRW</code></td>
+<td>左端口读，数据送 DBUS</td>
+<td>左端口写，在 T3 上升沿保存 DBUS</td>
+</tr>
+<tr>
+<td><code>LDAR2</code></td>
+<td>装入右端口地址 AR2</td>
+<td>AR2 保持</td>
+</tr>
+<tr>
+<td><code>M3</code></td>
+<td>AR2 从 DBUS 取地址</td>
+<td>AR2 从 PC 总线取地址</td>
+</tr>
+<tr>
+<td><code>CER</code></td>
+<td>选中右端口</td>
+<td>禁止右端口</td>
+</tr>
+<tr>
+<td><code>LDIR</code></td>
+<td>T4 上升沿把指令总线装入 IR</td>
+<td>IR 保持</td>
+</tr>
+<tr>
+<td><code>SW_BUS</code></td>
+<td>数据开关驱动 DBUS</td>
+<td>数据开关断开</td>
+</tr>
+</tbody></table>
+<p>右端口的 <code>RRW</code> 已固定为 VCC、<code>OER</code> 固定为 GND，所以只能读，不需要另接控制线。</p>
+<h2 id="3-接线"><a href="#3-接线" class="headerlink" title="3. 接线"></a>3. 接线</h2><h3 id="3-1-固定电平"><a href="#3-1-固定电平" class="headerlink" title="3.1 固定电平"></a>3.1 固定电平</h3><table>
+<thead>
+<tr>
+<th>信号</th>
+<th>接法</th>
+<th>目的</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>IAR_BUS</code></td>
+<td>GND</td>
+<td>关闭 IAR</td>
+</tr>
+<tr>
+<td><code>ALU_BUS</code></td>
+<td>GND</td>
+<td>关闭 ALU</td>
+</tr>
+<tr>
+<td><code>RS_BUS</code></td>
+<td>GND</td>
+<td>关闭寄存器堆</td>
+</tr>
+<tr>
+<td><code>AR1_INC</code></td>
+<td>GND</td>
+<td>本阶段手工给地址，不自动加 1</td>
+</tr>
+<tr>
+<td><code>M3</code></td>
+<td>VCC</td>
+<td>AR2 从 DBUS 装入地址</td>
+</tr>
+</tbody></table>
+<h3 id="3-2-K-开关映射"><a href="#3-2-K-开关映射" class="headerlink" title="3.2 K 开关映射"></a>3.2 K 开关映射</h3><table>
+<thead>
+<tr>
+<th>K</th>
+<th>信号</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>K0</code></td>
+<td><code>CEL</code></td>
+<td>左端口使能</td>
+</tr>
+<tr>
+<td><code>K1</code></td>
+<td><code>LRW</code></td>
+<td>1 读、0 写</td>
+</tr>
+<tr>
+<td><code>K2</code></td>
+<td><code>CER</code></td>
+<td>右端口使能</td>
+</tr>
+<tr>
+<td><code>K3</code></td>
+<td><code>LDAR1</code></td>
+<td>装入左地址</td>
+</tr>
+<tr>
+<td><code>K4</code></td>
+<td><code>LDAR2</code></td>
+<td>装入右地址</td>
+</tr>
+<tr>
+<td><code>K5</code></td>
+<td><code>SW_BUS</code></td>
+<td>SW 是否上 DBUS</td>
+</tr>
+<tr>
+<td><code>K6</code></td>
+<td><code>LDIR</code></td>
+<td>装入指令寄存器</td>
+</tr>
+</tbody></table>
+<h2 id="4-初始化与初始安全状态"><a href="#4-初始化与初始安全状态" class="headerlink" title="4. 初始化与初始安全状态"></a>4. 初始化与初始安全状态</h2><ol>
+<li><code>DP=1、DZ=0、DB=0</code>。</li>
+<li>工作模式“脱机”。</li>
+<li><code>K0...K6=0</code>。</li>
+<li>上电后按 <code>CLR#</code>。</li>
+<li>初始保持 <code>CEL=0、CER=0、SW_BUS=0</code>，此时左右端口和 SW 都不会争用总线。</li>
+</ol>
+<h2 id="5-向-00H、10H、20H、30H、40H-写同地址数值"><a href="#5-向-00H、10H、20H、30H、40H-写同地址数值" class="headerlink" title="5. 向 00H、10H、20H、30H、40H 写同地址数值"></a>5. 向 00H、10H、20H、30H、40H 写同地址数值</h2><p>每个字节都分为“装地址”和“写数据”两个周期。</p>
+<h3 id="5-1-通用模板：RAM-地址-数据"><a href="#5-1-通用模板：RAM-地址-数据" class="headerlink" title="5.1 通用模板：RAM[地址] &#x3D; 数据"></a>5.1 通用模板：RAM[地址] &#x3D; 数据</h3><p>装 AR1：</p>
+<ol>
+<li><code>CEL=0</code>，禁止 RAM 左端口；</li>
+<li><code>LRW=0</code>，为写操作做准备；</li>
+<li><code>LDAR1=1、SW_BUS=1</code>；</li>
+<li>把地址拨到 SW；</li>
+<li>确认 DBUS 灯等于地址；</li>
+<li>按 <code>QD</code>，地址在 T4 进入 AR1；</li>
+<li><code>LDAR1=0</code>。</li>
+</ol>
+<p>写数据：</p>
+<ol>
+<li>把数据拨到 SW；</li>
+<li>保持 <code>SW_BUS=1</code>；</li>
+<li><code>CEL=1、LRW=0</code>；</li>
+<li>按 <code>QD</code>，数据在 T3 上升沿写入 <code>RAM[AR1]</code>；</li>
+<li>立刻 <code>CEL=0、SW_BUS=0</code>。</li>
+</ol>
+<h3 id="5-2-五次写入的开关值"><a href="#5-2-五次写入的开关值" class="headerlink" title="5.2 五次写入的开关值"></a>5.2 五次写入的开关值</h3><p>装地址时统一：<code>K6...K0 = 0 1 0 1 0 0 0</code>，即 <code>LDIR0 SW_BUS1 LDAR2=0 LDAR1=1 CER0 LRW0 CEL0</code>。</p>
+<p>写数据时统一：<code>K6...K0 = 0 1 0 0 0 0 1</code>，即 <code>LDIR0 SW_BUS1 LDAR2=0 LDAR1=0 CER0 LRW0 CEL1</code>。</p>
+<table>
+<thead>
+<tr>
+<th>次数</th>
+<th>地址阶段 SW</th>
+<th>数据阶段 SW</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>0000 0000</code></td>
+<td><code>0000 0000</code></td>
+<td><code>RAM[00H]=00H</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0001 0000</code></td>
+<td><code>0001 0000</code></td>
+<td><code>RAM[10H]=10H</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0010 0000</code></td>
+<td><code>0010 0000</code></td>
+<td><code>RAM[20H]=20H</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>0011 0000</code></td>
+<td><code>0011 0000</code></td>
+<td><code>RAM[30H]=30H</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0100 0000</code></td>
+<td><code>0100 0000</code></td>
+<td><code>RAM[40H]=40H</code></td>
+</tr>
+</tbody></table>
+<p>每一行都必须按两次 <code>QD</code>：一次装地址，一次写数据。</p>
+<h2 id="6-从左端口读回"><a href="#6-从左端口读回" class="headerlink" title="6. 从左端口读回"></a>6. 从左端口读回</h2><h3 id="6-1-先装待读地址"><a href="#6-1-先装待读地址" class="headerlink" title="6.1 先装待读地址"></a>6.1 先装待读地址</h3><p>与写入时相同：</p>
+<ul>
+<li><code>SW_BUS=1、LDAR1=1、CEL=0</code>；</li>
+<li>SW 拨地址；</li>
+<li>按 QD；</li>
+<li><code>LDAR1=0、SW_BUS=0</code>。</li>
+</ul>
+<h3 id="6-2-打开-RAM-输出"><a href="#6-2-打开-RAM-输出" class="headerlink" title="6.2 打开 RAM 输出"></a>6.2 打开 RAM 输出</h3><ol>
+<li>确认 <code>SW_BUS=0</code>，否则 SW 和 RAM 会一起驱动 DBUS；</li>
+<li><code>CER=0、LDIR=0</code>；</li>
+<li><code>CEL=1、LRW=1</code>；</li>
+<li>不用按 QD，直接看 DBUS；</li>
+<li>记录后 <code>CEL=0</code>。</li>
+</ol>
+<p>左读状态为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">LDIR=0 SW_BUS=0 LDAR2=0 LDAR1=0 CER=0 LRW=1 CEL=1</span><br></pre></td></tr></table></figure>
+
+<p>依次装入 <code>00H、10H、20H、30H、40H</code>，应读出相同数据。原报告结果表漏了 40H，正确完整结果如下：</p>
+<table>
+<thead>
+<tr>
+<th>AR1</th>
+<th>DBUS</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>00H</code></td>
+<td><code>00H</code></td>
+</tr>
+<tr>
+<td><code>10H</code></td>
+<td><code>10H</code></td>
+</tr>
+<tr>
+<td><code>20H</code></td>
+<td><code>20H</code></td>
+</tr>
+<tr>
+<td><code>30H</code></td>
+<td><code>30H</code></td>
+</tr>
+<tr>
+<td><code>40H</code></td>
+<td><code>40H</code></td>
+</tr>
+</tbody></table>
+<h2 id="7-从右端口读到-IR"><a href="#7-从右端口读到-IR" class="headerlink" title="7. 从右端口读到 IR"></a>7. 从右端口读到 IR</h2><h3 id="7-1-装-AR2"><a href="#7-1-装-AR2" class="headerlink" title="7.1 装 AR2"></a>7.1 装 AR2</h3><ol>
+<li><code>CEL=0、CER=0、LDIR=0</code>；</li>
+<li><code>SW_BUS=1、LDAR2=1、LDAR1=0</code>；</li>
+<li>SW 拨入地址；</li>
+<li>按 QD，地址进入 AR2；</li>
+<li><code>LDAR2=0、SW_BUS=0</code>。</li>
+</ol>
+<p>对应状态：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">LDIR=0 SW_BUS=1 LDAR2=1 LDAR1=0 CER=0 LRW=0 CEL=0</span><br></pre></td></tr></table></figure>
+
+<h3 id="7-2-右读并装-IR"><a href="#7-2-右读并装-IR" class="headerlink" title="7.2 右读并装 IR"></a>7.2 右读并装 IR</h3><ol>
+<li><code>CER=1、LDIR=1</code>；</li>
+<li>保持 <code>SW_BUS=0、CEL=0</code>；</li>
+<li>按一次 QD，右端口数据在 T4 进入 IR；</li>
+<li>观察 <code>IR7...IR0</code> 指示灯；</li>
+<li><code>LDIR=0、CER=0</code>。</li>
+</ol>
+<p>对应状态：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">LDIR=1 SW_BUS=0 LDAR2=0 LDAR1=0 CER=1 LRW=0 CEL=0</span><br></pre></td></tr></table></figure>
+
+<p>依次测试五个地址，IR 应与左端口 DBUS 读出的数一致。</p>
+<h2 id="8-双端口并行与冲突实验"><a href="#8-双端口并行与冲突实验" class="headerlink" title="8. 双端口并行与冲突实验"></a>8. 双端口并行与冲突实验</h2><p>目标是让 AR1 和 AR2 都等于 <code>38H</code>，再改变左右端口使能。</p>
+<h3 id="8-1-设置-AR1-38H"><a href="#8-1-设置-AR1-38H" class="headerlink" title="8.1 设置 AR1&#x3D;38H"></a>8.1 设置 AR1&#x3D;38H</h3><ul>
+<li>SW&#x3D;<code>0011 1000</code>；</li>
+<li><code>SW_BUS=1、LDAR1=1、CEL=0、CER=0</code>；</li>
+<li>按 QD；</li>
+<li><code>LDAR1=0、SW_BUS=0</code>。</li>
+</ul>
+<h3 id="8-2-设置-AR2-38H"><a href="#8-2-设置-AR2-38H" class="headerlink" title="8.2 设置 AR2&#x3D;38H"></a>8.2 设置 AR2&#x3D;38H</h3><ul>
+<li>SW 保持 <code>0011 1000</code>；</li>
+<li><code>SW_BUS=1、LDAR2=1、CEL=0、CER=0</code>；</li>
+<li>按 QD；</li>
+<li><code>LDAR2=0、SW_BUS=0</code>。</li>
+</ul>
+<p>原资料这里写“将 38H 写入 AR1”，实际本步是 AR2。</p>
+<h3 id="8-3-情况-A：只开右端口"><a href="#8-3-情况-A：只开右端口" class="headerlink" title="8.3 情况 A：只开右端口"></a>8.3 情况 A：只开右端口</h3><ul>
+<li><code>CER=1、CEL=0</code>；</li>
+<li><code>LDIR=1</code> 可把数据装入 IR；</li>
+<li>左端口被禁止，不会冲突；</li>
+<li>预期 <code>BUSYL/BUSYR</code> 均不亮。</li>
+</ul>
+<h3 id="8-4-情况-B：右端口读，同时左端口写同一地址"><a href="#8-4-情况-B：右端口读，同时左端口写同一地址" class="headerlink" title="8.4 情况 B：右端口读，同时左端口写同一地址"></a>8.4 情况 B：右端口读，同时左端口写同一地址</h3><ol>
+<li><code>AR1=AR2=38H</code>；</li>
+<li>SW 拨 <code>55H</code>；</li>
+<li><code>SW_BUS=1、LRW=0、CER=1</code>；</li>
+<li>先保持 <code>CEL=0</code>，此时只有右端口，通常无冲突；</li>
+<li>再把 <code>CEL=1</code>，左右两端口同时访问同一地址，预期 BUSY 灯点亮；</li>
+<li>不要依赖这次写入结果，因为被判忙的端口操作可能被芯片忽略；</li>
+<li>测完立即 <code>CEL=0、CER=0、SW_BUS=0</code>。</li>
+</ol>
+<h3 id="8-5-情况-C：左右端口访问不同地址"><a href="#8-5-情况-C：左右端口访问不同地址" class="headerlink" title="8.5 情况 C：左右端口访问不同地址"></a>8.5 情况 C：左右端口访问不同地址</h3><p>把 AR1 改为 <code>39H</code>、AR2 保持 <code>38H</code>，左右端口可以并行。地址不同通常不冲突。</p>
+<p>重要：资料说明“BUSY 亮时不一定意味着你认为的冲突已经完成，但发生冲突时 BUSY 一定会亮”；某端口 BUSY 有效时，该端口本次操作会被忽略。</p>
+<h2 id="9-常见故障"><a href="#9-常见故障" class="headerlink" title="9. 常见故障"></a>9. 常见故障</h2><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>修复</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>装地址时 DBUS 显示内存数据</td>
+<td><code>CEL=1、LRW=1</code>，RAM 也在输出</td>
+<td>装地址时必须 <code>CEL=0</code></td>
+</tr>
+<tr>
+<td>读 RAM 时灯不变</td>
+<td><code>CEL=0</code> 或 <code>LRW=0</code></td>
+<td>左读必须 <code>CEL=1、LRW=1</code></td>
+</tr>
+<tr>
+<td>读出的灯和 SW 混在一起</td>
+<td><code>SW_BUS</code> 忘记关闭</td>
+<td>读前 <code>SW_BUS=0</code></td>
+</tr>
+<tr>
+<td>写入后仍是旧值</td>
+<td>未按 QD，或 <code>CEL/LRW</code> 错</td>
+<td>写时 <code>CEL=1、LRW=0</code> 并经过 T3</td>
+</tr>
+<tr>
+<td>IR 不更新</td>
+<td><code>CER</code> 或 <code>LDIR</code> 未开启</td>
+<td>两者均置 1 后按 QD</td>
+</tr>
+<tr>
+<td>AR1 地址自己变化</td>
+<td><code>AR1_INC</code> 没接 GND</td>
+<td>本实验固定 0</td>
+</tr>
+<tr>
+<td>BUSY 灯异常常亮</td>
+<td>两端口一直选中同一地址</td>
+<td>先关闭 CEL&#x2F;CER，再重新装不同地址</td>
+</tr>
+</tbody></table>
+<p>下一步：<a href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/04-%E6%95%B0%E6%8D%AE%E9%80%9A%E8%B7%AF%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验四：数据通路实验零基础操作手册">实验四：把寄存器、ALU、RAM 串成数据通路</a>。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://sanma2333.github.io">Sanma</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://sanma2333.github.io/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/03-%E5%8F%8C%E7%AB%AF%E5%8F%A3%E5%AD%98%E5%82%A8%E5%99%A8%E5%AE%9E%E9%AA%8C/">https://sanma2333.github.io/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/03-%E5%8F%8C%E7%AB%AF%E5%8F%A3%E5%AD%98%E5%82%A8%E5%99%A8%E5%AE%9E%E9%AA%8C/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://sanma2333.github.io" target="_blank">＊☆SanmaのBlog☆＊</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/TEC-9/">TEC-9</a><a class="post-meta__tags" href="/tags/%E5%8F%8C%E7%AB%AF%E5%8F%A3RAM/">双端口RAM</a><a class="post-meta__tags" href="/tags/IDT7132/">IDT7132</a></div><div class="post-share"><div class="social-share" data-image="/img/avatar.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/04-%E6%95%B0%E6%8D%AE%E9%80%9A%E8%B7%AF%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验四：数据通路实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">计算机组成原理实验四：数据通路实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">本实验为什么重要前三个实验分别操作寄存器、ALU 和 RAM；本实验把它们接到同一条 DBUS 上，完成：  SW -&gt; ER -&gt; 通用寄存器； 通用寄存器 -&gt; DBUS； 通用寄存器 -&gt; DR2 -&gt; ALU -&gt; DBUS； 通用寄存器 -&gt; RAM； RAM -&gt; ER -&gt; 通用寄存器； 寄存器堆同时读两个寄存器、写一个寄存器。   这篇已按电路原理更正原报告中的多处笔误，尤其是 CEL：本机 CEL=1 才选中 RAM 左端口。 1. 完整接线1.1 固定电平   信号 接法 作用    IAR_BUS GND 禁止 IAR 驱动 DBUS   CER GND 禁止 RAM 右端口，本实验不取指   AR1_INC GND 地址不自动加 1   S3...S0 全接 GND ALU 选择直通 A 的功能码 0000   M GND 算术模式   CN# VCC 配合 S=0000 得到 F=A   M2 GND DR2 从寄存器堆 A 口取数   1.2 K0～K14 映射   K 信号 1 时作用    K0...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/02-%E8%BF%90%E7%AE%97%E5%99%A8%E7%BB%84%E6%88%90%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验二：运算器组成实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">计算机组成原理实验二：运算器组成实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">本实验要做什么你要先把两个数装入 DR1 和 DR2，再用两片 74LS181 组成的 8 位 ALU 完成直通、加、减、与等运算。 请牢牢记住： 12DR2 -&gt; ALU 的 A 输入DR1 -&gt; ALU 的 B 输入  所以实验中的 A-B 是 DR2-DR1，不是按写入先后猜。  1. 数据怎样流动把开关数据装入操作数寄存器时： 12SW7...SW0 --SW_BUS--&gt; DBUS --M1/LDDR1--&gt; DR1(B)                         \--M2/LDDR2--&gt; DR2(A)  观察运算结果时： 1DR2(A), DR1(B) --M/S3...S0/CN#--&gt; ALU --ALU_BUS--&gt; DBUS 指示灯  M1/M2 决定 DR1&#x2F;DR2 的数据来源，LDDR1/LDDR2 才决定是否真正保存。只改 M 不按时钟，不会改变寄存器中的旧值。 2. 每个控制信号   信号 作用    M1 1：DR1 从 DBUS 取数；0：从寄存器堆 B 口取数   M2 1：DR2 从...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/02-%E8%BF%90%E7%AE%97%E5%99%A8%E7%BB%84%E6%88%90%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验二：运算器组成实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验二：运算器组成实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">本实验要做什么你要先把两个数装入 DR1 和 DR2，再用两片 74LS181 组成的 8 位 ALU 完成直通、加、减、与等运算。 请牢牢记住： 12DR2 -&gt; ALU 的 A 输入DR1 -&gt; ALU 的 B 输入  所以实验中的 A-B 是 DR2-DR1，不是按写入先后猜。  1. 数据怎样流动把开关数据装入操作数寄存器时： 12SW7...SW0 --SW_BUS--&gt; DBUS --M1/LDDR1--&gt; DR1(B)                         \--M2/LDDR2--&gt; DR2(A)  观察运算结果时： 1DR2(A), DR1(B) --M/S3...S0/CN#--&gt; ALU --ALU_BUS--&gt; DBUS 指示灯  M1/M2 决定 DR1&#x2F;DR2 的数据来源，LDDR1/LDDR2 才决定是否真正保存。只改 M 不按时钟，不会改变寄存器中的旧值。 2. 每个控制信号   信号 作用    M1 1：DR1 从 DBUS 取数；0：从寄存器堆 B 口取数   M2 1：DR2 从...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/06-CPU%E7%BB%84%E6%88%90%E4%B8%8E%E6%9C%BA%E5%99%A8%E6%8C%87%E4%BB%A4%E6%89%A7%E8%A1%8C%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册</div></div><div class="info-2"><div class="info-item-1">最终目标本实验把寄存器堆、ALU、双端口 RAM、PC、IR、时序器和微程序控制器连成一台 8 位模型计算机，然后运行一段 9 字节程序。  在前四个实验中，你亲手拨 LDER、WRD、CEL、LRW...；本实验中，微程序控制器自动输出这些信号。你只负责：  接好必须共享的信号； 用控制台微程序设置寄存器和 RAM； 选择单拍、单指或连续运行； 根据指示灯验证每一步。  1. 整机各模块怎么配合 一次机器指令的基本循环：  PC 给出指令地址； AR2 选择 RAM 右端口地址； RAM 右端口把机器码送到 IR； IR 高 4 位 IR7...IR4 送控制器，选择该指令的微程序； IR 低 4 位送寄存器堆，选择源&#x2F;目的寄存器或提供跳转位移； 控制器依次发出微命令，数据通路完成操作； PC 指向下一条指令。  2. 指令格式与手工汇编2.1 寄存器编号   寄存器 两位编号    R0 00   R1 01   R2 10   R3 11   2.2 普通双寄存器指令格式1高四位操作码 | RS1 RS0 | RD1 RD0  指令写成 OP Rd,Rs，但机器码...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/00-TEC-9%E5%AE%9E%E9%AA%8C%E6%80%BB%E8%A7%88%E4%B8%8E%E6%9C%BA%E5%99%A8%E9%9D%A2%E6%9D%BF/" title="计算机组成原理实验从零入门：TEC-9 面板、开关、总线与操作规则"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验从零入门：TEC-9 面板、开关、总线与操作规则</div></div><div class="info-2"><div class="info-item-1">先说结论：做实验时你到底在干什么这六个实验不是六件互不相干的事，而是在一步步拼出一台最小计算机：  实验一把数据放进寄存器、再读出来； 实验二让两个操作数进入 ALU，完成加、减、与、直通； 实验三让数据进入 RAM，并从 RAM 的左右两个端口读出； 实验四把寄存器、ALU、RAM 接到同一条数据总线上； 实验五用微程序控制器代替人手拨控制信号； 实验六把前五部分连起来，执行真正的机器指令程序。  你在前四个实验中扮演的其实是“控制器”：每拨一个控制开关，都是在手工发出一条微命令；每按一次 QD，都是在给电路一个完整时序周期。到了实验五、六，这些动作由控制器自动完成。 1. 先认识实验机 照片中的实验机可按功能分成五块：    位置 区域 你会看到什么 作用    上部 微程序控制器 CM4～CM0、微地址和判断字段指示灯 保存并输出每一条微指令   中部左侧 寄存器、运算器 “寄存器”“算术器”、DR1、DR2、C、Z 等 保存操作数并完成运算   中部右侧 存储器 RAM、PC、IR、AR1、AR2 等 保存程序和数据，完成取指   下部 控制台 K0～K15、SW0～SW...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/01-%E5%AF%84%E5%AD%98%E5%99%A8%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验一：寄存器实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验一：寄存器实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">实验目标本实验要完成两件事：  把 55H、AAH、0FH、F0H 分别写入 R0、R1、R2、R3； 再把四个寄存器逐个读到 DBUS，用 8 个指示灯验证。  真正需要掌握的不是四个结果，而是“数据开关 -&gt; DBUS -&gt; ER -&gt; 寄存器堆 -&gt; DBUS”的完整路径。 开始前先读 总览中的总线规则、时序和安全流程。 1. 看懂电路 图中有三条关键路径： 123456写入：SW7...SW0 --SW_BUS--&gt; DBUS --LDER/T4--&gt; ER --WRD/T2--&gt; R0...R3A口读取：R0...R3 --RD1:RD0--&gt; DR2B口读取：R0...R3 --RS1:RS0--&gt; DR1                          \--RS_BUS--&gt; DBUS 指示灯  本实验直接验证的是 B 口读取。A 口的 RD1/RD0 虽然也接了开关，但读 DBUS 时不起作用；它们是给后续 DR2&#x2F;ALU 实验准备的。 2. 每个信号的作用   信号 作用 什么时候生效  ...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/04-%E6%95%B0%E6%8D%AE%E9%80%9A%E8%B7%AF%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验四：数据通路实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验四：数据通路实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">本实验为什么重要前三个实验分别操作寄存器、ALU 和 RAM；本实验把它们接到同一条 DBUS 上，完成：  SW -&gt; ER -&gt; 通用寄存器； 通用寄存器 -&gt; DBUS； 通用寄存器 -&gt; DR2 -&gt; ALU -&gt; DBUS； 通用寄存器 -&gt; RAM； RAM -&gt; ER -&gt; 通用寄存器； 寄存器堆同时读两个寄存器、写一个寄存器。   这篇已按电路原理更正原报告中的多处笔误，尤其是 CEL：本机 CEL=1 才选中 RAM 左端口。 1. 完整接线1.1 固定电平   信号 接法 作用    IAR_BUS GND 禁止 IAR 驱动 DBUS   CER GND 禁止 RAM 右端口，本实验不取指   AR1_INC GND 地址不自动加 1   S3...S0 全接 GND ALU 选择直通 A 的功能码 0000   M GND 算术模式   CN# VCC 配合 S=0000 得到 F=A   M2 GND DR2 从寄存器堆 A 口取数   1.2 K0～K14 映射   K 信号 1 时作用    K0...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/05-%E5%BE%AE%E7%A8%8B%E5%BA%8F%E6%8E%A7%E5%88%B6%E5%99%A8%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验五：微程序控制器实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验五：微程序控制器实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">先把“机器指令”和“微指令”分开机器指令是程序员看到的 ADD、LDA、STA；微指令是控制器在一个 T1～T4 周期内发给数据通路的一组开关信号。一条机器指令通常由多条微指令完成。 例如 ADD Rd,Rs： 1234微地址 10H：把 Rd、Rs 装入 DR2、DR1微地址 3BH：ALU 做 A+B，结果装入 ER微地址 34H：ER 写回 Rd微地址 0FH：机器指令结束，回到取指流程  本实验先不连接完整数据通路，重点看控制器如何产生微地址、判断转移和控制信号。 1. 时序发生器 TIMER1 产生 T1～T4，微程序控制器只用这四个时序；TIMER2 产生 W1～W4，主要给硬布线控制器使用。  1.1 相关开关   信号 作用    QD 启动时序   CLR# 复位，时序停在 T4&#x2F;W4，微地址回到 00H   DP 单拍，每次 QD 只执行一条微指令   DZ 单指，每次 QD 执行一条机器指令   DB 硬布线单步，本实验通常为 0   TJI 时序器的停机输入；与控制器输出 TJ 区分   P1 一条机器指令结束信号，配合 DZ 实现单指停机   ...</div></div></div></a></div></div><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div><div class="comment-wrap"><div><div id="giscus-wrap"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Sanma</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">10</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">19</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">3</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Sanma2333"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/Sanma2333" target="_blank" title="Github"><i class="fab fa-github" style="color: #24292e;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%9C%AC%E5%AE%9E%E9%AA%8C%E8%A6%81%E5%BB%BA%E7%AB%8B%E7%9A%84%E6%A6%82%E5%BF%B5"><span class="toc-number">1.</span> <span class="toc-text">本实验要建立的概念</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E8%AF%BB%E6%87%82%E4%B8%89%E4%B8%AA%E6%95%B0%E6%8D%AE%E8%B7%AF%E5%BE%84"><span class="toc-number">1.1.</span> <span class="toc-text">1. 读懂三个数据路径</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-%E7%BB%99%E5%B7%A6%E7%AB%AF%E5%8F%A3%E8%AE%BE%E7%BD%AE%E5%9C%B0%E5%9D%80"><span class="toc-number">1.1.1.</span> <span class="toc-text">1.1 给左端口设置地址</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-%E5%B7%A6%E7%AB%AF%E5%8F%A3%E5%86%99-RAM"><span class="toc-number">1.1.2.</span> <span class="toc-text">1.2 左端口写 RAM</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-3-%E5%B7%A6%E5%8F%B3%E7%AB%AF%E5%8F%A3%E8%AF%BB"><span class="toc-number">1.1.3.</span> <span class="toc-text">1.3 左右端口读</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E4%BF%A1%E5%8F%B7%E8%A7%A3%E9%87%8A"><span class="toc-number">1.2.</span> <span class="toc-text">2. 信号解释</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E6%8E%A5%E7%BA%BF"><span class="toc-number">1.3.</span> <span class="toc-text">3. 接线</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E5%9B%BA%E5%AE%9A%E7%94%B5%E5%B9%B3"><span class="toc-number">1.3.1.</span> <span class="toc-text">3.1 固定电平</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-K-%E5%BC%80%E5%85%B3%E6%98%A0%E5%B0%84"><span class="toc-number">1.3.2.</span> <span class="toc-text">3.2 K 开关映射</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E5%88%9D%E5%A7%8B%E5%8C%96%E4%B8%8E%E5%88%9D%E5%A7%8B%E5%AE%89%E5%85%A8%E7%8A%B6%E6%80%81"><span class="toc-number">1.4.</span> <span class="toc-text">4. 初始化与初始安全状态</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%90%91-00H%E3%80%8110H%E3%80%8120H%E3%80%8130H%E3%80%8140H-%E5%86%99%E5%90%8C%E5%9C%B0%E5%9D%80%E6%95%B0%E5%80%BC"><span class="toc-number">1.5.</span> <span class="toc-text">5. 向 00H、10H、20H、30H、40H 写同地址数值</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E9%80%9A%E7%94%A8%E6%A8%A1%E6%9D%BF%EF%BC%9ARAM-%E5%9C%B0%E5%9D%80-%E6%95%B0%E6%8D%AE"><span class="toc-number">1.5.1.</span> <span class="toc-text">5.1 通用模板：RAM[地址] &#x3D; 数据</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E4%BA%94%E6%AC%A1%E5%86%99%E5%85%A5%E7%9A%84%E5%BC%80%E5%85%B3%E5%80%BC"><span class="toc-number">1.5.2.</span> <span class="toc-text">5.2 五次写入的开关值</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E4%BB%8E%E5%B7%A6%E7%AB%AF%E5%8F%A3%E8%AF%BB%E5%9B%9E"><span class="toc-number">1.6.</span> <span class="toc-text">6. 从左端口读回</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#6-1-%E5%85%88%E8%A3%85%E5%BE%85%E8%AF%BB%E5%9C%B0%E5%9D%80"><span class="toc-number">1.6.1.</span> <span class="toc-text">6.1 先装待读地址</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-2-%E6%89%93%E5%BC%80-RAM-%E8%BE%93%E5%87%BA"><span class="toc-number">1.6.2.</span> <span class="toc-text">6.2 打开 RAM 输出</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E4%BB%8E%E5%8F%B3%E7%AB%AF%E5%8F%A3%E8%AF%BB%E5%88%B0-IR"><span class="toc-number">1.7.</span> <span class="toc-text">7. 从右端口读到 IR</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-%E8%A3%85-AR2"><span class="toc-number">1.7.1.</span> <span class="toc-text">7.1 装 AR2</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-%E5%8F%B3%E8%AF%BB%E5%B9%B6%E8%A3%85-IR"><span class="toc-number">1.7.2.</span> <span class="toc-text">7.2 右读并装 IR</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E5%8F%8C%E7%AB%AF%E5%8F%A3%E5%B9%B6%E8%A1%8C%E4%B8%8E%E5%86%B2%E7%AA%81%E5%AE%9E%E9%AA%8C"><span class="toc-number">1.8.</span> <span class="toc-text">8. 双端口并行与冲突实验</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-%E8%AE%BE%E7%BD%AE-AR1-38H"><span class="toc-number">1.8.1.</span> <span class="toc-text">8.1 设置 AR1&#x3D;38H</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-%E8%AE%BE%E7%BD%AE-AR2-38H"><span class="toc-number">1.8.2.</span> <span class="toc-text">8.2 设置 AR2&#x3D;38H</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-%E6%83%85%E5%86%B5-A%EF%BC%9A%E5%8F%AA%E5%BC%80%E5%8F%B3%E7%AB%AF%E5%8F%A3"><span class="toc-number">1.8.3.</span> <span class="toc-text">8.3 情况 A：只开右端口</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-4-%E6%83%85%E5%86%B5-B%EF%BC%9A%E5%8F%B3%E7%AB%AF%E5%8F%A3%E8%AF%BB%EF%BC%8C%E5%90%8C%E6%97%B6%E5%B7%A6%E7%AB%AF%E5%8F%A3%E5%86%99%E5%90%8C%E4%B8%80%E5%9C%B0%E5%9D%80"><span class="toc-number">1.8.4.</span> <span class="toc-text">8.4 情况 B：右端口读，同时左端口写同一地址</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-5-%E6%83%85%E5%86%B5-C%EF%BC%9A%E5%B7%A6%E5%8F%B3%E7%AB%AF%E5%8F%A3%E8%AE%BF%E9%97%AE%E4%B8%8D%E5%90%8C%E5%9C%B0%E5%9D%80"><span class="toc-number">1.8.5.</span> <span class="toc-text">8.5 情况 C：左右端口访问不同地址</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E5%B8%B8%E8%A7%81%E6%95%85%E9%9A%9C"><span class="toc-number">1.9.</span> <span class="toc-text">9. 常见故障</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/06-CPU%E7%BB%84%E6%88%90%E4%B8%8E%E6%9C%BA%E5%99%A8%E6%8C%87%E4%BB%A4%E6%89%A7%E8%A1%8C%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册">计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册</a><time datetime="2026-12-16T02:00:00.000Z" title="发表于 2026-12-16 10:00:00">2026-12-16</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/05-%E5%BE%AE%E7%A8%8B%E5%BA%8F%E6%8E%A7%E5%88%B6%E5%99%A8%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验五：微程序控制器实验零基础操作手册">计算机组成原理实验五：微程序控制器实验零基础操作手册</a><time datetime="2026-12-16T01:50:00.000Z" title="发表于 2026-12-16 09:50:00">2026-12-16</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/04-%E6%95%B0%E6%8D%AE%E9%80%9A%E8%B7%AF%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验四：数据通路实验零基础操作手册">计算机组成原理实验四：数据通路实验零基础操作手册</a><time datetime="2026-12-16T01:40:00.000Z" title="发表于 2026-12-16 09:40:00">2026-12-16</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/03-%E5%8F%8C%E7%AB%AF%E5%8F%A3%E5%AD%98%E5%82%A8%E5%99%A8%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验三：双端口存储器实验零基础操作手册">计算机组成原理实验三：双端口存储器实验零基础操作手册</a><time datetime="2026-12-16T01:30:00.000Z" title="发表于 2026-12-16 09:30:00">2026-12-16</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/02-%E8%BF%90%E7%AE%97%E5%99%A8%E7%BB%84%E6%88%90%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验二：运算器组成实验零基础操作手册">计算机组成原理实验二：运算器组成实验零基础操作手册</a><time datetime="2026-12-16T01:20:00.000Z" title="发表于 2026-12-16 09:20:00">2026-12-16</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By Sanma</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.0</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.0"></script><script src="/js/main.js?v=5.7.0"></script><div class="js-pjax"><script>(() => {
+  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
+  const option = {"data-mapping":"pathname","data-strict":"0","data-reactions-enabled":"1","data-emit-metadata":"0","data-input-position":"bottom","data-lang":"zh-CN","loading":"lazy"}
+
+  const getGiscusTheme = theme => theme === 'dark' ? 'dark' : 'light'
+
+  const createScriptElement = config => {
+    const ele = document.createElement('script')
+    Object.entries(config).forEach(([key, value]) => {
+      ele.setAttribute(key, value)
+    })
+    return ele
+  }
+
+  const loadGiscus = (el = document, key) => {
+    const mappingConfig = isShuoshuo
+      ? { 'data-mapping': 'specific', 'data-term': key }
+      : { 'data-mapping': (option && option['data-mapping']) || 'pathname' }
+
+    const giscusConfig = {
+      src: 'https://giscus.app/client.js',
+      'data-repo': 'Sanma2333/Sanma2333.github.io',
+      'data-repo-id': 'R_kgDOVSCJ1Q',
+      'data-category-id': 'DIC_kwDOVSCJ1c4DJP0F',
+      'data-theme': getGiscusTheme(document.documentElement.getAttribute('data-theme')),
+      'data-reactions-enabled': '1',
+      crossorigin: 'anonymous',
+      async: true,
+      ...option,
+      ...mappingConfig
+    }
+
+    const scriptElement = createScriptElement(giscusConfig)
+
+    el.querySelector('#giscus-wrap').appendChild(scriptElement)
+
+    if (isShuoshuo) {
+      window.shuoshuoComment.destroyGiscus = () => {
+        if (el.children.length) {
+          el.innerHTML = ''
+          el.classList.add('no-comment')
+        }
+      }
+    }
+  }
+
+  const changeGiscusTheme = theme => {
+    const iframe = document.querySelector('#giscus-wrap iframe')
+    if (iframe) {
+      const message = {
+        giscus: {
+          setConfig: {
+            theme: getGiscusTheme(theme)
+          }
+        }
+      }
+      iframe.contentWindow.postMessage(message, 'https://giscus.app')
+    }
+  }
+
+  btf.addGlobalFn('themeChange', changeGiscusTheme, 'giscus')
+
+  if (isShuoshuo) {
+    'Giscus' === 'Giscus'
+      ? window.shuoshuoComment = { loadComment: loadGiscus }
+      : window.loadOtherComment = loadGiscus
+    return
+  }
+
+  if ('Giscus' === 'Giscus' || !false) {
+    if (false) btf.loadComment(document.getElementById('giscus-wrap'), loadGiscus)
+    else loadGiscus()
+  } else {
+    window.loadOtherComment = loadGiscus
+  }
+})()</script></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>

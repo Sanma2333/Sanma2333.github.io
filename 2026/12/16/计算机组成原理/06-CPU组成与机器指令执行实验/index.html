@@ -1,0 +1,862 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册 | ＊☆SanmaのBlog☆＊</title><meta name="author" content="Sanma"><meta name="copyright" content="Sanma"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="最终目标本实验把寄存器堆、ALU、双端口 RAM、PC、IR、时序器和微程序控制器连成一台 8 位模型计算机，然后运行一段 9 字节程序。  在前四个实验中，你亲手拨 LDER、WRD、CEL、LRW...；本实验中，微程序控制器自动输出这些信号。你只负责：  接好必须共享的信号； 用控制台微程序设置寄存器和 RAM； 选择单拍、单指或连续运行； 根据指示灯验证每一步。  1. 整机各模块怎么配合">
+<meta property="og:type" content="article">
+<meta property="og:title" content="计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册">
+<meta property="og:url" content="https://sanma2333.github.io/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/06-CPU%E7%BB%84%E6%88%90%E4%B8%8E%E6%9C%BA%E5%99%A8%E6%8C%87%E4%BB%A4%E6%89%A7%E8%A1%8C%E5%AE%9E%E9%AA%8C/index.html">
+<meta property="og:site_name" content="＊☆SanmaのBlog☆＊">
+<meta property="og:description" content="最终目标本实验把寄存器堆、ALU、双端口 RAM、PC、IR、时序器和微程序控制器连成一台 8 位模型计算机，然后运行一段 9 字节程序。  在前四个实验中，你亲手拨 LDER、WRD、CEL、LRW...；本实验中，微程序控制器自动输出这些信号。你只负责：  接好必须共享的信号； 用控制台微程序设置寄存器和 RAM； 选择单拍、单指或连续运行； 根据指示灯验证每一步。  1. 整机各模块怎么配合">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://sanma2333.github.io/img/avatar.jpg">
+<meta property="article:published_time" content="2026-12-16T02:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-16T14:29:37.123Z">
+<meta property="article:author" content="Sanma">
+<meta property="article:tag" content="TEC-9">
+<meta property="article:tag" content="CPU">
+<meta property="article:tag" content="机器指令">
+<meta property="article:tag" content="微程序">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://sanma2333.github.io/img/avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册",
+  "url": "https://sanma2333.github.io/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/06-CPU%E7%BB%84%E6%88%90%E4%B8%8E%E6%9C%BA%E5%99%A8%E6%8C%87%E4%BB%A4%E6%89%A7%E8%A1%8C%E5%AE%9E%E9%AA%8C/",
+  "image": "https://sanma2333.github.io/img/avatar.jpg",
+  "datePublished": "2026-12-16T02:00:00.000Z",
+  "dateModified": "2026-12-16T14:29:37.123Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Sanma",
+      "url": "https://sanma2333.github.io"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/logo.jpg"><link rel="canonical" href="https://sanma2333.github.io/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/06-CPU%E7%BB%84%E6%88%90%E4%B8%8E%E6%9C%BA%E5%99%A8%E6%8C%87%E4%BB%A4%E6%89%A7%E8%A1%8C%E5%AE%9E%E9%AA%8C/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//fonts.googleapis.com" crossorigin=""/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.0"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        const data = { value }
+
+        if (ttl != null) {
+          data.expiry = Date.now() + ttl * 86400000
+        }
+
+        localStorage.setItem(key, JSON.stringify(data))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Titillium+Web&amp;display=swap" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><meta name="generator" content="Hexo 7.3.0"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">10</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">19</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">3</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">＊☆SanmaのBlog☆＊</span></a><a class="nav-page-title" href="/"><span class="site-name">计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-16T02:00:00.000Z" title="发表于 2026-12-16 10:00:00">2026-12-16</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-16T14:29:37.123Z" title="更新于 2026-12-16 22:29:37">2026-12-16</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/">计算机组成原理</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="最终目标"><a href="#最终目标" class="headerlink" title="最终目标"></a>最终目标</h1><p>本实验把寄存器堆、ALU、双端口 RAM、PC、IR、时序器和微程序控制器连成一台 8 位模型计算机，然后运行一段 9 字节程序。</p>
+<p><img src="/images/computer-organization/exp6-cpu-path.jpeg" alt="模型机完整数据通路"></p>
+<p>在前四个实验中，你亲手拨 <code>LDER、WRD、CEL、LRW...</code>；本实验中，微程序控制器自动输出这些信号。你只负责：</p>
+<ol>
+<li>接好必须共享的信号；</li>
+<li>用控制台微程序设置寄存器和 RAM；</li>
+<li>选择单拍、单指或连续运行；</li>
+<li>根据指示灯验证每一步。</li>
+</ol>
+<h2 id="1-整机各模块怎么配合"><a href="#1-整机各模块怎么配合" class="headerlink" title="1. 整机各模块怎么配合"></a>1. 整机各模块怎么配合</h2><p><img src="/images/computer-organization/exp6-system-links.png" alt="模型机模块连接关系"></p>
+<p>一次机器指令的基本循环：</p>
+<ol>
+<li>PC 给出指令地址；</li>
+<li>AR2 选择 RAM 右端口地址；</li>
+<li>RAM 右端口把机器码送到 IR；</li>
+<li>IR 高 4 位 <code>IR7...IR4</code> 送控制器，选择该指令的微程序；</li>
+<li>IR 低 4 位送寄存器堆，选择源&#x2F;目的寄存器或提供跳转位移；</li>
+<li>控制器依次发出微命令，数据通路完成操作；</li>
+<li>PC 指向下一条指令。</li>
+</ol>
+<h2 id="2-指令格式与手工汇编"><a href="#2-指令格式与手工汇编" class="headerlink" title="2. 指令格式与手工汇编"></a>2. 指令格式与手工汇编</h2><h3 id="2-1-寄存器编号"><a href="#2-1-寄存器编号" class="headerlink" title="2.1 寄存器编号"></a>2.1 寄存器编号</h3><table>
+<thead>
+<tr>
+<th>寄存器</th>
+<th>两位编号</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>R0</td>
+<td><code>00</code></td>
+</tr>
+<tr>
+<td>R1</td>
+<td><code>01</code></td>
+</tr>
+<tr>
+<td>R2</td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td>R3</td>
+<td><code>11</code></td>
+</tr>
+</tbody></table>
+<h3 id="2-2-普通双寄存器指令格式"><a href="#2-2-普通双寄存器指令格式" class="headerlink" title="2.2 普通双寄存器指令格式"></a>2.2 普通双寄存器指令格式</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">高四位操作码 | RS1 RS0 | RD1 RD0</span><br></pre></td></tr></table></figure>
+
+<p>指令写成 <code>OP Rd,Rs</code>，但机器码低四位排列是“源 Rs 在前、目的 Rd 在后”。这是最容易写反的地方。</p>
+<table>
+<thead>
+<tr>
+<th>指令</th>
+<th>高四位</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ADD</td>
+<td><code>0000</code></td>
+</tr>
+<tr>
+<td>SUB</td>
+<td><code>0001</code></td>
+</tr>
+<tr>
+<td>AND</td>
+<td><code>0011</code></td>
+</tr>
+<tr>
+<td>STA</td>
+<td><code>0100</code></td>
+</tr>
+<tr>
+<td>LDA</td>
+<td><code>0101</code></td>
+</tr>
+<tr>
+<td>STP</td>
+<td><code>0110</code></td>
+</tr>
+<tr>
+<td>JMP</td>
+<td><code>1000</code></td>
+</tr>
+<tr>
+<td>JC</td>
+<td><code>1001</code></td>
+</tr>
+</tbody></table>
+<h3 id="2-3-九个程序字节"><a href="#2-3-九个程序字节" class="headerlink" title="2.3 九个程序字节"></a>2.3 九个程序字节</h3><table>
+<thead>
+<tr>
+<th>地址</th>
+<th>汇编指令</th>
+<th>拼接过程</th>
+<th>二进制</th>
+<th>机器码</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>00H</code></td>
+<td><code>LDA R0,[R2]</code></td>
+<td><code>0101 10 00</code></td>
+<td><code>0101 1000</code></td>
+<td><code>58H</code></td>
+</tr>
+<tr>
+<td><code>01H</code></td>
+<td><code>LDA R1,[R3]</code></td>
+<td><code>0101 11 01</code></td>
+<td><code>0101 1101</code></td>
+<td><code>5DH</code></td>
+</tr>
+<tr>
+<td><code>02H</code></td>
+<td><code>ADD R0,R1</code></td>
+<td><code>0000 01 00</code></td>
+<td><code>0000 0100</code></td>
+<td><code>04H</code></td>
+</tr>
+<tr>
+<td><code>03H</code></td>
+<td><code>JC +4</code></td>
+<td><code>1001 0100</code></td>
+<td><code>1001 0100</code></td>
+<td><code>94H</code></td>
+</tr>
+<tr>
+<td><code>04H</code></td>
+<td><code>AND R2,R3</code></td>
+<td><code>0011 11 10</code></td>
+<td><code>0011 1110</code></td>
+<td><code>3EH</code></td>
+</tr>
+<tr>
+<td><code>05H</code></td>
+<td><code>SUB R3,R2</code></td>
+<td><code>0001 10 11</code></td>
+<td><code>0001 1011</code></td>
+<td><code>1BH</code></td>
+</tr>
+<tr>
+<td><code>06H</code></td>
+<td><code>STA R3,[R2]</code></td>
+<td><code>0100 10 11</code></td>
+<td><code>0100 1011</code></td>
+<td><code>4BH</code></td>
+</tr>
+<tr>
+<td><code>07H</code></td>
+<td><code>STP</code></td>
+<td><code>0110 xxxx</code>，令 x&#x3D;0</td>
+<td><code>0110 0000</code></td>
+<td><code>60H</code></td>
+</tr>
+<tr>
+<td><code>08H</code></td>
+<td><code>JMP [R1]</code></td>
+<td><code>1000 01 xx</code>，令 x&#x3D;0</td>
+<td><code>1000 0100</code></td>
+<td><code>84H</code></td>
+</tr>
+</tbody></table>
+<p><code>STP/JMP</code> 中的 <code>x</code> 是无关位，本笔记统一填 0，便于检查。</p>
+<h2 id="3-连线"><a href="#3-连线" class="headerlink" title="3. 连线"></a>3. 连线</h2><h3 id="3-1-模式选择"><a href="#3-1-模式选择" class="headerlink" title="3.1 模式选择"></a>3.1 模式选择</h3><p>把控制方式选择开关拨到“微程序”。这样控制信号来自微程序控制器，而不是 K0～K15 人工电平。</p>
+<h3 id="3-2-归并信号"><a href="#3-2-归并信号" class="headerlink" title="3.2 归并信号"></a>3.2 归并信号</h3><table>
+<thead>
+<tr>
+<th>控制器信号</th>
+<th>数据通路信号</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>LDIR</code></td>
+<td><code>CER</code></td>
+</tr>
+<tr>
+<td><code>LDPC</code></td>
+<td><code>LDR4</code></td>
+</tr>
+<tr>
+<td><code>LDDR1</code></td>
+<td><code>LDDR2</code></td>
+</tr>
+<tr>
+<td><code>M1</code></td>
+<td><code>M2</code></td>
+</tr>
+<tr>
+<td><code>LDAR1</code></td>
+<td><code>LDAR2</code></td>
+</tr>
+</tbody></table>
+<h3 id="3-3-IR-到寄存器堆选择线"><a href="#3-3-IR-到寄存器堆选择线" class="headerlink" title="3.3 IR 到寄存器堆选择线"></a>3.3 IR 到寄存器堆选择线</h3><table>
+<thead>
+<tr>
+<th>IR 位</th>
+<th>连接</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>IR0</code></td>
+<td><code>RD0</code> 和 <code>WR0</code></td>
+</tr>
+<tr>
+<td><code>IR1</code></td>
+<td><code>RD1</code> 和 <code>WR1</code></td>
+</tr>
+<tr>
+<td><code>IR2</code></td>
+<td><code>RS0</code></td>
+</tr>
+<tr>
+<td><code>IR3</code></td>
+<td><code>RS1</code></td>
+</tr>
+</tbody></table>
+<p>原文中的 <code>R0/WRO</code> 是字符识别或录入错误，应按 <code>RD0/WR0</code> 理解。</p>
+<h3 id="3-4-上电前检查"><a href="#3-4-上电前检查" class="headerlink" title="3.4 上电前检查"></a>3.4 上电前检查</h3><ol>
+<li>断电接线；</li>
+<li>检查所有成对信号没有接反；</li>
+<li><code>DP=DZ=DB=0</code>；</li>
+<li><code>SWA=SWB=SWC=0</code>；</li>
+<li>上电；</li>
+<li>按 <code>CLR#</code>，微地址应回到 <code>00H</code>。</li>
+</ol>
+<h2 id="4-为什么先设置寄存器，再写内存"><a href="#4-为什么先设置寄存器，再写内存" class="headerlink" title="4. 为什么先设置寄存器，再写内存"></a>4. 为什么先设置寄存器，再写内存</h2><p>控制台“写寄存器”微程序会借用 RAM 的一个单元，把寄存器选择码先写入 RAM 再读入 IR，因此会破坏那个 RAM 单元。最安全的顺序是：</p>
+<ol>
+<li>先用 <code>FFH</code> 作为临时单元设置 R2、R3；</li>
+<li>再写程序区 <code>00H～08H</code>；</li>
+<li>最后写数据区 <code>60H、61H</code>。</li>
+</ol>
+<p>这样即使 <code>RAM[FFH]</code> 被修改，也不影响程序和数据。</p>
+<h2 id="5-用-KLD-设置-R2-60H、R3-61H"><a href="#5-用-KLD-设置-R2-60H、R3-61H" class="headerlink" title="5. 用 KLD 设置 R2&#x3D;60H、R3&#x3D;61H"></a>5. 用 KLD 设置 R2&#x3D;60H、R3&#x3D;61H</h2><p>控制台模式：<code>SWC SWB SWA=011</code>。</p>
+<p>KLD 微地址序列为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">37H：SW -&gt; AR1/AR2，设置临时 RAM 地址并停下</span><br><span class="line">33H：把“寄存器选择字节”写到临时 RAM</span><br><span class="line">32H：从右端口把选择字节读入 IR 并停下</span><br><span class="line">31H：SW 数据装入 ER</span><br><span class="line">30H：ER 写入 IR1:IR0 选择的寄存器并停下</span><br></pre></td></tr></table></figure>
+
+<h3 id="5-1-初始化临时地址"><a href="#5-1-初始化临时地址" class="headerlink" title="5.1 初始化临时地址"></a>5.1 初始化临时地址</h3><ol>
+<li>按 <code>CLR#</code>；</li>
+<li>置 <code>SWC SWB SWA=011</code>；</li>
+<li>SW&#x3D;<code>1111 1111</code>，即 <code>FFH</code>；</li>
+<li>按一次 <code>QD</code>；</li>
+<li>控制器进入 KLD 并把 FFH 装入临时地址寄存器。</li>
+</ol>
+<h3 id="5-2-写-R2-60H"><a href="#5-2-写-R2-60H" class="headerlink" title="5.2 写 R2&#x3D;60H"></a>5.2 写 R2&#x3D;60H</h3><ol>
+<li>R2 编号为 <code>10</code>，把选择字节设为 <code>0000 0010=02H</code>；</li>
+<li>按一次 <code>QD</code>，选择字节写入临时 RAM 并装入 IR；</li>
+<li>SW 改为 <code>0110 0000=60H</code>；</li>
+<li>按一次 <code>QD</code>，60H 经 ER 写入 R2。</li>
+</ol>
+<h3 id="5-3-写-R3-61H"><a href="#5-3-写-R3-61H" class="headerlink" title="5.3 写 R3&#x3D;61H"></a>5.3 写 R3&#x3D;61H</h3><ol>
+<li>SW&#x3D;<code>0000 0011=03H</code>，低两位选择 R3；</li>
+<li>按 QD，把选择字节装入 IR；</li>
+<li>SW&#x3D;<code>0110 0001=61H</code>；</li>
+<li>按 QD，把 61H 写入 R3。</li>
+</ol>
+<p>如果你们的实验台配套监控程序支持直接写寄存器，也可使用监控程序；但仍要先设置寄存器、后设置程序和数据。</p>
+<h2 id="6-用-KWE-写入程序"><a href="#6-用-KWE-写入程序" class="headerlink" title="6. 用 KWE 写入程序"></a>6. 用 KWE 写入程序</h2><p>控制台模式：<code>SWC SWB SWA=010</code>。</p>
+<p>KWE 工作方式：第一次按 QD 装入起始地址，之后每按一次 QD 写一个字节，并把 AR1 自动加 1。</p>
+<h3 id="6-1-写-00H～08H"><a href="#6-1-写-00H～08H" class="headerlink" title="6.1 写 00H～08H"></a>6.1 写 00H～08H</h3><ol>
+<li>按 <code>CLR#</code>；</li>
+<li>置 <code>010</code>；</li>
+<li>SW&#x3D;<code>00H</code>；</li>
+<li>按 QD，装入起始地址 00H；</li>
+<li>SW&#x3D;<code>58H</code>，按 QD，写 <code>RAM[00H]</code>；</li>
+<li>SW&#x3D;<code>5DH</code>，按 QD，写 <code>RAM[01H]</code>；</li>
+<li>SW&#x3D;<code>04H</code>，按 QD，写 <code>RAM[02H]</code>；</li>
+<li>SW&#x3D;<code>94H</code>，按 QD，写 <code>RAM[03H]</code>；</li>
+<li>SW&#x3D;<code>3EH</code>，按 QD，写 <code>RAM[04H]</code>；</li>
+<li>SW&#x3D;<code>1BH</code>，按 QD，写 <code>RAM[05H]</code>；</li>
+<li>SW&#x3D;<code>4BH</code>，按 QD，写 <code>RAM[06H]</code>；</li>
+<li>SW&#x3D;<code>60H</code>，按 QD，写 <code>RAM[07H]</code>；</li>
+<li>SW&#x3D;<code>84H</code>，按 QD，写 <code>RAM[08H]</code>。</li>
+</ol>
+<p>不要少按或多按一次；AR1 每轮自动加 1，一旦漏写，后面所有机器码都会错位。</p>
+<h3 id="6-2-写数据-60H、61H"><a href="#6-2-写数据-60H、61H" class="headerlink" title="6.2 写数据 60H、61H"></a>6.2 写数据 60H、61H</h3><p>地址不连续，所以重新开始 KWE：</p>
+<ol>
+<li>按 <code>CLR#</code>；</li>
+<li>保持模式 <code>010</code>；</li>
+<li>SW&#x3D;<code>60H</code>，按 QD 装起始地址；</li>
+<li>SW&#x3D;<code>24H</code>，按 QD，写 <code>RAM[60H]=24H</code>；</li>
+<li>SW&#x3D;<code>83H</code>，按 QD，写 <code>RAM[61H]=83H</code>。</li>
+</ol>
+<h2 id="7-用-KRD-逐字节核对内存"><a href="#7-用-KRD-逐字节核对内存" class="headerlink" title="7. 用 KRD 逐字节核对内存"></a>7. 用 KRD 逐字节核对内存</h2><p>控制台模式：<code>SWC SWB SWA=001</code>。</p>
+<ol>
+<li>按 <code>CLR#</code>；</li>
+<li>置 <code>001</code>；</li>
+<li>SW 拨起始地址 <code>00H</code>；</li>
+<li>按 QD，装入地址并读出第一个字节；</li>
+<li>DBUS 应显示 <code>58H</code>；</li>
+<li>以后每按一次 QD，地址加 1 并读下一字节；</li>
+<li>依次应看到：</li>
+</ol>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">58 5D 04 94 3E 1B 4B 60 84</span><br></pre></td></tr></table></figure>
+
+<p>再复位，从 <code>60H</code> 开始读，应依次看到 <code>24H、83H</code>。</p>
+<p>任何一个字节不对都先重新写该段，不要抱着“可能运行时没关系”的想法继续。</p>
+<h2 id="8-用-KRR-核对寄存器"><a href="#8-用-KRR-核对寄存器" class="headerlink" title="8. 用 KRR 核对寄存器"></a>8. 用 KRR 核对寄存器</h2><p>控制台模式：<code>SWC SWB SWA=100</code>。KRR 使用 IR3:IR2 选择 B 口寄存器，所以选择字节为：</p>
+<table>
+<thead>
+<tr>
+<th>目标</th>
+<th>IR3:IR2</th>
+<th>可用选择字节</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>R0</td>
+<td><code>00</code></td>
+<td><code>00H</code></td>
+</tr>
+<tr>
+<td>R1</td>
+<td><code>01</code></td>
+<td><code>04H</code></td>
+</tr>
+<tr>
+<td>R2</td>
+<td><code>10</code></td>
+<td><code>08H</code></td>
+</tr>
+<tr>
+<td>R3</td>
+<td><code>11</code></td>
+<td><code>0CH</code></td>
+</tr>
+</tbody></table>
+<p>操作：</p>
+<ol>
+<li>按 <code>CLR#</code>，置模式 <code>100</code>；</li>
+<li>SW&#x3D;<code>FFH</code>，按 QD，设置临时地址；</li>
+<li>SW&#x3D;<code>08H</code>，按 QD，把“选择 R2”的字节装入 IR；</li>
+<li>再按 QD，R2 经 RS_BUS 显示到 DBUS，应为 <code>60H</code>；</li>
+<li>SW&#x3D;<code>0CH</code>，按 QD，选择 R3；</li>
+<li>再按 QD，DBUS 应为 <code>61H</code>。</li>
+</ol>
+<h2 id="9-运行前的理论推演"><a href="#9-运行前的理论推演" class="headerlink" title="9. 运行前的理论推演"></a>9. 运行前的理论推演</h2><p>初始条件：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">R2=60H</span><br><span class="line">R3=61H</span><br><span class="line">RAM[60H]=24H</span><br><span class="line">RAM[61H]=83H</span><br></pre></td></tr></table></figure>
+
+<p>逐条执行：</p>
+<table>
+<thead>
+<tr>
+<th>PC</th>
+<th>指令</th>
+<th>执行效果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>00</td>
+<td><code>LDA R0,[R2]</code></td>
+<td><code>R0=RAM[60H]=24H</code></td>
+</tr>
+<tr>
+<td>01</td>
+<td><code>LDA R1,[R3]</code></td>
+<td><code>R1=RAM[61H]=83H</code></td>
+</tr>
+<tr>
+<td>02</td>
+<td><code>ADD R0,R1</code></td>
+<td><code>R0=24H+83H=A7H</code>，无最高位进位，<code>C=0</code></td>
+</tr>
+<tr>
+<td>03</td>
+<td><code>JC +4</code></td>
+<td>C&#x3D;0，不跳转，继续 04H</td>
+</tr>
+<tr>
+<td>04</td>
+<td><code>AND R2,R3</code></td>
+<td><code>R2=60H &amp; 61H=60H</code></td>
+</tr>
+<tr>
+<td>05</td>
+<td><code>SUB R3,R2</code></td>
+<td><code>R3=61H-60H=01H</code></td>
+</tr>
+<tr>
+<td>06</td>
+<td><code>STA R3,[R2]</code></td>
+<td><code>RAM[60H]=01H</code></td>
+</tr>
+<tr>
+<td>07</td>
+<td><code>STP</code></td>
+<td>停机</td>
+</tr>
+<tr>
+<td>08</td>
+<td><code>JMP [R1]</code></td>
+<td>本次不执行；它只在 JC 跳到 08H 时执行</td>
+</tr>
+</tbody></table>
+<p>第一次运行后的理论结果：</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>R0</td>
+<td><code>A7H</code></td>
+</tr>
+<tr>
+<td>R1</td>
+<td><code>83H</code></td>
+</tr>
+<tr>
+<td>R2</td>
+<td><code>60H</code></td>
+</tr>
+<tr>
+<td>R3</td>
+<td><code>01H</code></td>
+</tr>
+<tr>
+<td>RAM[60H]</td>
+<td><code>01H</code></td>
+</tr>
+</tbody></table>
+<h2 id="10-用单拍-DP-跟踪每条微指令"><a href="#10-用单拍-DP-跟踪每条微指令" class="headerlink" title="10. 用单拍 DP 跟踪每条微指令"></a>10. 用单拍 DP 跟踪每条微指令</h2><h3 id="10-1-启动设置"><a href="#10-1-启动设置" class="headerlink" title="10.1 启动设置"></a>10.1 启动设置</h3><ol>
+<li>确认程序、数据、R2、R3 都正确；</li>
+<li>按 <code>CLR#</code>；</li>
+<li><code>SWC SWB SWA=000</code>；</li>
+<li>SW&#x3D;<code>00H</code>，指定程序首地址；</li>
+<li><code>DP=1、DZ=0、DB=0</code>；</li>
+<li>工作模式“微程序”；</li>
+<li>每按一次 <code>QD</code>，只前进一条微指令。</li>
+</ol>
+<h3 id="10-2-应看到的执行微地址"><a href="#10-2-应看到的执行微地址" class="headerlink" title="10.2 应看到的执行微地址"></a>10.2 应看到的执行微地址</h3><p>控制台启动和公共取指会经过 <code>00、07、05</code>。之后：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">LDA R0,[R2]：15 -&gt; 36 -&gt; 34 -&gt; 0F -&gt; 05</span><br><span class="line">LDA R1,[R3]：15 -&gt; 36 -&gt; 34 -&gt; 0F -&gt; 05</span><br><span class="line">ADD R0,R1 ：10 -&gt; 3B -&gt; 34 -&gt; 0F -&gt; 05</span><br><span class="line">JC +4      ：19 -&gt; 0F -&gt; 05          （C=0，不经过 1F）</span><br><span class="line">AND R2,R3  ：13 -&gt; 38 -&gt; 34 -&gt; 0F -&gt; 05</span><br><span class="line">SUB R3,R2  ：11 -&gt; 3A -&gt; 34 -&gt; 0F -&gt; 05</span><br><span class="line">STA R3,[R2]：14 -&gt; 35 -&gt; 0F -&gt; 05</span><br><span class="line">STP         ：16，TJ=1，停机</span><br></pre></td></tr></table></figure>
+
+<h3 id="10-3-每条指令看哪些灯"><a href="#10-3-每条指令看哪些灯" class="headerlink" title="10.3 每条指令看哪些灯"></a>10.3 每条指令看哪些灯</h3><table>
+<thead>
+<tr>
+<th>指令阶段</th>
+<th>重点观察</th>
+<th>理论值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>取第一条指令</td>
+<td>AR2、IR</td>
+<td><code>AR2=00H、IR=58H</code></td>
+</tr>
+<tr>
+<td>LDA 第一步</td>
+<td>DBUS、AR1</td>
+<td>R2 上总线，<code>AR1=60H</code></td>
+</tr>
+<tr>
+<td>LDA 读存储器</td>
+<td>DBUS</td>
+<td><code>24H</code></td>
+</tr>
+<tr>
+<td>取第二条指令</td>
+<td>AR2、IR</td>
+<td><code>01H、5DH</code></td>
+</tr>
+<tr>
+<td>第二条 LDA</td>
+<td>AR1、DBUS</td>
+<td><code>61H、83H</code></td>
+</tr>
+<tr>
+<td>ADD</td>
+<td>DR1&#x2F;DR2、DBUS、C&#x2F;Z</td>
+<td><code>83H、24H、A7H、C=0</code></td>
+</tr>
+<tr>
+<td>JC</td>
+<td>P0&#x2F;C、微地址</td>
+<td>直接去 0FH，不去 1FH</td>
+</tr>
+<tr>
+<td>AND</td>
+<td>DBUS</td>
+<td><code>60H</code></td>
+</tr>
+<tr>
+<td>SUB</td>
+<td>DBUS</td>
+<td><code>01H</code></td>
+</tr>
+<tr>
+<td>STA</td>
+<td>AR1、DBUS</td>
+<td><code>60H、01H</code></td>
+</tr>
+<tr>
+<td>STP</td>
+<td>IR、TJ</td>
+<td><code>IR=60H、TJ=1</code></td>
+</tr>
+</tbody></table>
+<p>如果某条指令错误，从该指令的第一条微指令开始查，不要只看最终寄存器。</p>
+<h2 id="11-用单指-DZ-运行"><a href="#11-用单指-DZ-运行" class="headerlink" title="11. 用单指 DZ 运行"></a>11. 用单指 DZ 运行</h2><p>若希望每次得到与第一次完全相同的结果，先重新装入 <code>R2=60H、R3=61H、RAM[60H]=24H、RAM[61H]=83H</code>。</p>
+<ol>
+<li>按 <code>CLR#</code>；</li>
+<li><code>SWC SWB SWA=000</code>；</li>
+<li>SW&#x3D;<code>00H</code>；</li>
+<li><code>DP=0、DZ=1、DB=0</code>；</li>
+<li>每按一次 QD，执行完一条机器指令后停下；</li>
+<li>每次记录 IR、AR1、AR2、DBUS 和四个寄存器。</li>
+</ol>
+<p>此时看不到一条指令内部的每个微步骤，但适合观察寄存器怎样随机器指令变化。</p>
+<h2 id="12-连续运行"><a href="#12-连续运行" class="headerlink" title="12. 连续运行"></a>12. 连续运行</h2><p>同样建议先恢复初始数据，然后：</p>
+<ol>
+<li>按 <code>CLR#</code>；</li>
+<li><code>SWC SWB SWA=000</code>，SW&#x3D;<code>00H</code>；</li>
+<li><code>DP=0、DZ=0、DB=0</code>；</li>
+<li>按一次 QD；</li>
+<li>CPU 连续执行，遇到 <code>STP</code> 自动停机；</li>
+<li>用 KRR 读 R0～R3，用 KRD 读 <code>RAM[60H]</code>；</li>
+<li>与 <code>A7H、83H、60H、01H、RAM[60H]=01H</code> 对照。</li>
+</ol>
+<h2 id="13-为什么不重新初始化会得到不同结果"><a href="#13-为什么不重新初始化会得到不同结果" class="headerlink" title="13. 为什么不重新初始化会得到不同结果"></a>13. 为什么不重新初始化会得到不同结果</h2><p>第一次运行后已经把 <code>R3</code> 改成 <code>01H</code>，并把 <code>RAM[60H]</code> 改成 <code>01H</code>。如果直接进行第二遍：</p>
+<ul>
+<li>第一条 LDA 读到 <code>01H</code>；</li>
+<li>第二条 LDA 会从 <code>RAM[01H]</code> 读到程序字节 <code>5DH</code>；</li>
+<li>后续可能把 R2 变成 <code>00H</code>；</li>
+<li>STA 可能写到 <code>RAM[00H]</code>，从而覆盖第一条程序。</li>
+</ul>
+<p>所以课程资料才强调“第二、三遍执行的原始数据与上一遍结果有关”。有两种合法做法：</p>
+<ul>
+<li>为比较三种运行模式，每次都恢复相同初始状态；</li>
+<li>为观察状态连续性，不恢复，但必须在报告中写清第二遍的起点已经变化。</li>
+</ul>
+<p>不要把两种做法混在一起。</p>
+<h2 id="14-整机故障定位顺序"><a href="#14-整机故障定位顺序" class="headerlink" title="14. 整机故障定位顺序"></a>14. 整机故障定位顺序</h2><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>首先检查</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>微地址始终 00H</td>
+<td>工作模式是否为微程序、QD&#x2F;CLR 是否正常</td>
+</tr>
+<tr>
+<td>启动后不去 07H</td>
+<td><code>SWC/SWB/SWA</code> 是否为 000</td>
+</tr>
+<tr>
+<td>IR 与程序表不符</td>
+<td>RAM 程序是否错位、AR2&#x2F;PC 是否正确、LDIR&#x2F;CER 连线</td>
+</tr>
+<tr>
+<td>寄存器号不对</td>
+<td>IR0～IR3 与 RD&#x2F;WR&#x2F;RS 的连线是否按表</td>
+</tr>
+<tr>
+<td>LDA 地址正确但数据错</td>
+<td>RAM[60&#x2F;61] 是否写对、CEL&#x2F;LRW&#x2F;LDER 控制是否出现</td>
+</tr>
+<tr>
+<td>ADD 结果反了</td>
+<td>DR2&#x3D;A&#x3D;Rd、DR1&#x3D;B&#x3D;Rs 的路径是否正确</td>
+</tr>
+<tr>
+<td>JC 意外跳转</td>
+<td>C 标志是否在 ADD 后正确保存</td>
+</tr>
+<tr>
+<td>STA 没写入</td>
+<td>微地址 35H 时 CEL 是否为 1、LRW 是否为 0</td>
+</tr>
+<tr>
+<td>程序不停机</td>
+<td>07H 是否真为 60H、STP 微地址 16H 的 TJ 是否输出</td>
+</tr>
+<tr>
+<td>第二遍结果完全不同</td>
+<td>是否忘记上一遍已修改寄存器和 RAM</td>
+</tr>
+</tbody></table>
+<p>完成这一步，你看到的已经不是几个孤立芯片，而是完整的“取指 -&gt; 译码 -&gt; 执行 -&gt; 写回”CPU 工作循环。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://sanma2333.github.io">Sanma</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://sanma2333.github.io/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/06-CPU%E7%BB%84%E6%88%90%E4%B8%8E%E6%9C%BA%E5%99%A8%E6%8C%87%E4%BB%A4%E6%89%A7%E8%A1%8C%E5%AE%9E%E9%AA%8C/">https://sanma2333.github.io/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/06-CPU%E7%BB%84%E6%88%90%E4%B8%8E%E6%9C%BA%E5%99%A8%E6%8C%87%E4%BB%A4%E6%89%A7%E8%A1%8C%E5%AE%9E%E9%AA%8C/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://sanma2333.github.io" target="_blank">＊☆SanmaのBlog☆＊</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/TEC-9/">TEC-9</a><a class="post-meta__tags" href="/tags/CPU/">CPU</a><a class="post-meta__tags" href="/tags/%E6%9C%BA%E5%99%A8%E6%8C%87%E4%BB%A4/">机器指令</a><a class="post-meta__tags" href="/tags/%E5%BE%AE%E7%A8%8B%E5%BA%8F/">微程序</a></div><div class="post-share"><div class="social-share" data-image="/img/avatar.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/05-%E5%BE%AE%E7%A8%8B%E5%BA%8F%E6%8E%A7%E5%88%B6%E5%99%A8%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验五：微程序控制器实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">计算机组成原理实验五：微程序控制器实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">先把“机器指令”和“微指令”分开机器指令是程序员看到的 ADD、LDA、STA；微指令是控制器在一个 T1～T4 周期内发给数据通路的一组开关信号。一条机器指令通常由多条微指令完成。 例如 ADD Rd,Rs： 1234微地址 10H：把 Rd、Rs 装入 DR2、DR1微地址 3BH：ALU 做 A+B，结果装入 ER微地址 34H：ER 写回 Rd微地址 0FH：机器指令结束，回到取指流程  本实验先不连接完整数据通路，重点看控制器如何产生微地址、判断转移和控制信号。 1. 时序发生器 TIMER1 产生 T1～T4，微程序控制器只用这四个时序；TIMER2 产生 W1～W4，主要给硬布线控制器使用。  1.1 相关开关   信号 作用    QD 启动时序   CLR# 复位，时序停在 T4&#x2F;W4，微地址回到 00H   DP 单拍，每次 QD 只执行一条微指令   DZ 单指，每次 QD 执行一条机器指令   DB 硬布线单步，本实验通常为 0   TJI 时序器的停机输入；与控制器输出 TJ 区分   P1 一条机器指令结束信号，配合 DZ 实现单指停机   ...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/03-%E5%8F%8C%E7%AB%AF%E5%8F%A3%E5%AD%98%E5%82%A8%E5%99%A8%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验三：双端口存储器实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验三：双端口存储器实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">本实验要建立的概念同一片 RAM 有左右两个独立端口：  左端口接数据总线 DBUS，用 AR1 给地址，既能读也能写； 右端口接指令总线 INS/IR，用 AR2 给地址，本实验台把它固定成只读，用于取指令； 两个端口地址不同，可以同时工作；地址相同且同时访问时可能冲突，BUSYL/BUSYR 会提示忙。  本机使用 IDT7132 的低 8 位地址，因此实验可访问 00H～FFH 共 256 个字节。  1. 读懂三个数据路径1.1 给左端口设置地址1SW7...SW0 --SW_BUS--&gt; DBUS --LDAR1/T4--&gt; AR1 -&gt; RAM 左端口地址  设置地址时必须 CEL=0，避免 RAM 同时把数据送上 DBUS 或发生误写。 1.2 左端口写 RAM1SW7...SW0 --SW_BUS--&gt; DBUS --CEL=1,LRW=0,T3上升沿--&gt; RAM[AR1]  1.3 左右端口读123左读：RAM[AR1] --CEL=1,LRW=1--&gt; DBUS 指示灯右读：RAM[AR2] --CER=1--&gt; 指...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/01-%E5%AF%84%E5%AD%98%E5%99%A8%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验一：寄存器实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验一：寄存器实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">实验目标本实验要完成两件事：  把 55H、AAH、0FH、F0H 分别写入 R0、R1、R2、R3； 再把四个寄存器逐个读到 DBUS，用 8 个指示灯验证。  真正需要掌握的不是四个结果，而是“数据开关 -&gt; DBUS -&gt; ER -&gt; 寄存器堆 -&gt; DBUS”的完整路径。 开始前先读 总览中的总线规则、时序和安全流程。 1. 看懂电路 图中有三条关键路径： 123456写入：SW7...SW0 --SW_BUS--&gt; DBUS --LDER/T4--&gt; ER --WRD/T2--&gt; R0...R3A口读取：R0...R3 --RD1:RD0--&gt; DR2B口读取：R0...R3 --RS1:RS0--&gt; DR1                          \--RS_BUS--&gt; DBUS 指示灯  本实验直接验证的是 B 口读取。A 口的 RD1/RD0 虽然也接了开关，但读 DBUS 时不起作用；它们是给后续 DR2&#x2F;ALU 实验准备的。 2. 每个信号的作用   信号 作用 什么时候生效  ...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/05-%E5%BE%AE%E7%A8%8B%E5%BA%8F%E6%8E%A7%E5%88%B6%E5%99%A8%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验五：微程序控制器实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验五：微程序控制器实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">先把“机器指令”和“微指令”分开机器指令是程序员看到的 ADD、LDA、STA；微指令是控制器在一个 T1～T4 周期内发给数据通路的一组开关信号。一条机器指令通常由多条微指令完成。 例如 ADD Rd,Rs： 1234微地址 10H：把 Rd、Rs 装入 DR2、DR1微地址 3BH：ALU 做 A+B，结果装入 ER微地址 34H：ER 写回 Rd微地址 0FH：机器指令结束，回到取指流程  本实验先不连接完整数据通路，重点看控制器如何产生微地址、判断转移和控制信号。 1. 时序发生器 TIMER1 产生 T1～T4，微程序控制器只用这四个时序；TIMER2 产生 W1～W4，主要给硬布线控制器使用。  1.1 相关开关   信号 作用    QD 启动时序   CLR# 复位，时序停在 T4&#x2F;W4，微地址回到 00H   DP 单拍，每次 QD 只执行一条微指令   DZ 单指，每次 QD 执行一条机器指令   DB 硬布线单步，本实验通常为 0   TJI 时序器的停机输入；与控制器输出 TJ 区分   P1 一条机器指令结束信号，配合 DZ 实现单指停机   ...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/02-%E8%BF%90%E7%AE%97%E5%99%A8%E7%BB%84%E6%88%90%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验二：运算器组成实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验二：运算器组成实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">本实验要做什么你要先把两个数装入 DR1 和 DR2，再用两片 74LS181 组成的 8 位 ALU 完成直通、加、减、与等运算。 请牢牢记住： 12DR2 -&gt; ALU 的 A 输入DR1 -&gt; ALU 的 B 输入  所以实验中的 A-B 是 DR2-DR1，不是按写入先后猜。  1. 数据怎样流动把开关数据装入操作数寄存器时： 12SW7...SW0 --SW_BUS--&gt; DBUS --M1/LDDR1--&gt; DR1(B)                         \--M2/LDDR2--&gt; DR2(A)  观察运算结果时： 1DR2(A), DR1(B) --M/S3...S0/CN#--&gt; ALU --ALU_BUS--&gt; DBUS 指示灯  M1/M2 决定 DR1&#x2F;DR2 的数据来源，LDDR1/LDDR2 才决定是否真正保存。只改 M 不按时钟，不会改变寄存器中的旧值。 2. 每个控制信号   信号 作用    M1 1：DR1 从 DBUS 取数；0：从寄存器堆 B 口取数   M2 1：DR2 从...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/04-%E6%95%B0%E6%8D%AE%E9%80%9A%E8%B7%AF%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验四：数据通路实验零基础操作手册"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验四：数据通路实验零基础操作手册</div></div><div class="info-2"><div class="info-item-1">本实验为什么重要前三个实验分别操作寄存器、ALU 和 RAM；本实验把它们接到同一条 DBUS 上，完成：  SW -&gt; ER -&gt; 通用寄存器； 通用寄存器 -&gt; DBUS； 通用寄存器 -&gt; DR2 -&gt; ALU -&gt; DBUS； 通用寄存器 -&gt; RAM； RAM -&gt; ER -&gt; 通用寄存器； 寄存器堆同时读两个寄存器、写一个寄存器。   这篇已按电路原理更正原报告中的多处笔误，尤其是 CEL：本机 CEL=1 才选中 RAM 左端口。 1. 完整接线1.1 固定电平   信号 接法 作用    IAR_BUS GND 禁止 IAR 驱动 DBUS   CER GND 禁止 RAM 右端口，本实验不取指   AR1_INC GND 地址不自动加 1   S3...S0 全接 GND ALU 选择直通 A 的功能码 0000   M GND 算术模式   CN# VCC 配合 S=0000 得到 F=A   M2 GND DR2 从寄存器堆 A 口取数   1.2 K0～K14 映射   K 信号 1 时作用    K0...</div></div></div></a><a class="pagination-related" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/00-TEC-9%E5%AE%9E%E9%AA%8C%E6%80%BB%E8%A7%88%E4%B8%8E%E6%9C%BA%E5%99%A8%E9%9D%A2%E6%9D%BF/" title="计算机组成原理实验从零入门：TEC-9 面板、开关、总线与操作规则"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-16</div><div class="info-item-2">计算机组成原理实验从零入门：TEC-9 面板、开关、总线与操作规则</div></div><div class="info-2"><div class="info-item-1">先说结论：做实验时你到底在干什么这六个实验不是六件互不相干的事，而是在一步步拼出一台最小计算机：  实验一把数据放进寄存器、再读出来； 实验二让两个操作数进入 ALU，完成加、减、与、直通； 实验三让数据进入 RAM，并从 RAM 的左右两个端口读出； 实验四把寄存器、ALU、RAM 接到同一条数据总线上； 实验五用微程序控制器代替人手拨控制信号； 实验六把前五部分连起来，执行真正的机器指令程序。  你在前四个实验中扮演的其实是“控制器”：每拨一个控制开关，都是在手工发出一条微命令；每按一次 QD，都是在给电路一个完整时序周期。到了实验五、六，这些动作由控制器自动完成。 1. 先认识实验机 照片中的实验机可按功能分成五块：    位置 区域 你会看到什么 作用    上部 微程序控制器 CM4～CM0、微地址和判断字段指示灯 保存并输出每一条微指令   中部左侧 寄存器、运算器 “寄存器”“算术器”、DR1、DR2、C、Z 等 保存操作数并完成运算   中部右侧 存储器 RAM、PC、IR、AR1、AR2 等 保存程序和数据，完成取指   下部 控制台 K0～K15、SW0～SW...</div></div></div></a></div></div><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div><div class="comment-wrap"><div><div id="giscus-wrap"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Sanma</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">10</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">19</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">3</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Sanma2333"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/Sanma2333" target="_blank" title="Github"><i class="fab fa-github" style="color: #24292e;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%9C%80%E7%BB%88%E7%9B%AE%E6%A0%87"><span class="toc-number">1.</span> <span class="toc-text">最终目标</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E6%95%B4%E6%9C%BA%E5%90%84%E6%A8%A1%E5%9D%97%E6%80%8E%E4%B9%88%E9%85%8D%E5%90%88"><span class="toc-number">1.1.</span> <span class="toc-text">1. 整机各模块怎么配合</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E6%8C%87%E4%BB%A4%E6%A0%BC%E5%BC%8F%E4%B8%8E%E6%89%8B%E5%B7%A5%E6%B1%87%E7%BC%96"><span class="toc-number">1.2.</span> <span class="toc-text">2. 指令格式与手工汇编</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E5%AF%84%E5%AD%98%E5%99%A8%E7%BC%96%E5%8F%B7"><span class="toc-number">1.2.1.</span> <span class="toc-text">2.1 寄存器编号</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E6%99%AE%E9%80%9A%E5%8F%8C%E5%AF%84%E5%AD%98%E5%99%A8%E6%8C%87%E4%BB%A4%E6%A0%BC%E5%BC%8F"><span class="toc-number">1.2.2.</span> <span class="toc-text">2.2 普通双寄存器指令格式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E4%B9%9D%E4%B8%AA%E7%A8%8B%E5%BA%8F%E5%AD%97%E8%8A%82"><span class="toc-number">1.2.3.</span> <span class="toc-text">2.3 九个程序字节</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E8%BF%9E%E7%BA%BF"><span class="toc-number">1.3.</span> <span class="toc-text">3. 连线</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E6%A8%A1%E5%BC%8F%E9%80%89%E6%8B%A9"><span class="toc-number">1.3.1.</span> <span class="toc-text">3.1 模式选择</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E5%BD%92%E5%B9%B6%E4%BF%A1%E5%8F%B7"><span class="toc-number">1.3.2.</span> <span class="toc-text">3.2 归并信号</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-IR-%E5%88%B0%E5%AF%84%E5%AD%98%E5%99%A8%E5%A0%86%E9%80%89%E6%8B%A9%E7%BA%BF"><span class="toc-number">1.3.3.</span> <span class="toc-text">3.3 IR 到寄存器堆选择线</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E4%B8%8A%E7%94%B5%E5%89%8D%E6%A3%80%E6%9F%A5"><span class="toc-number">1.3.4.</span> <span class="toc-text">3.4 上电前检查</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%85%88%E8%AE%BE%E7%BD%AE%E5%AF%84%E5%AD%98%E5%99%A8%EF%BC%8C%E5%86%8D%E5%86%99%E5%86%85%E5%AD%98"><span class="toc-number">1.4.</span> <span class="toc-text">4. 为什么先设置寄存器，再写内存</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E7%94%A8-KLD-%E8%AE%BE%E7%BD%AE-R2-60H%E3%80%81R3-61H"><span class="toc-number">1.5.</span> <span class="toc-text">5. 用 KLD 设置 R2&#x3D;60H、R3&#x3D;61H</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E5%88%9D%E5%A7%8B%E5%8C%96%E4%B8%B4%E6%97%B6%E5%9C%B0%E5%9D%80"><span class="toc-number">1.5.1.</span> <span class="toc-text">5.1 初始化临时地址</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E5%86%99-R2-60H"><span class="toc-number">1.5.2.</span> <span class="toc-text">5.2 写 R2&#x3D;60H</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-%E5%86%99-R3-61H"><span class="toc-number">1.5.3.</span> <span class="toc-text">5.3 写 R3&#x3D;61H</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E7%94%A8-KWE-%E5%86%99%E5%85%A5%E7%A8%8B%E5%BA%8F"><span class="toc-number">1.6.</span> <span class="toc-text">6. 用 KWE 写入程序</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#6-1-%E5%86%99-00H%EF%BD%9E08H"><span class="toc-number">1.6.1.</span> <span class="toc-text">6.1 写 00H～08H</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-2-%E5%86%99%E6%95%B0%E6%8D%AE-60H%E3%80%8161H"><span class="toc-number">1.6.2.</span> <span class="toc-text">6.2 写数据 60H、61H</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E7%94%A8-KRD-%E9%80%90%E5%AD%97%E8%8A%82%E6%A0%B8%E5%AF%B9%E5%86%85%E5%AD%98"><span class="toc-number">1.7.</span> <span class="toc-text">7. 用 KRD 逐字节核对内存</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E7%94%A8-KRR-%E6%A0%B8%E5%AF%B9%E5%AF%84%E5%AD%98%E5%99%A8"><span class="toc-number">1.8.</span> <span class="toc-text">8. 用 KRR 核对寄存器</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E8%BF%90%E8%A1%8C%E5%89%8D%E7%9A%84%E7%90%86%E8%AE%BA%E6%8E%A8%E6%BC%94"><span class="toc-number">1.9.</span> <span class="toc-text">9. 运行前的理论推演</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E7%94%A8%E5%8D%95%E6%8B%8D-DP-%E8%B7%9F%E8%B8%AA%E6%AF%8F%E6%9D%A1%E5%BE%AE%E6%8C%87%E4%BB%A4"><span class="toc-number">1.10.</span> <span class="toc-text">10. 用单拍 DP 跟踪每条微指令</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#10-1-%E5%90%AF%E5%8A%A8%E8%AE%BE%E7%BD%AE"><span class="toc-number">1.10.1.</span> <span class="toc-text">10.1 启动设置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-2-%E5%BA%94%E7%9C%8B%E5%88%B0%E7%9A%84%E6%89%A7%E8%A1%8C%E5%BE%AE%E5%9C%B0%E5%9D%80"><span class="toc-number">1.10.2.</span> <span class="toc-text">10.2 应看到的执行微地址</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-3-%E6%AF%8F%E6%9D%A1%E6%8C%87%E4%BB%A4%E7%9C%8B%E5%93%AA%E4%BA%9B%E7%81%AF"><span class="toc-number">1.10.3.</span> <span class="toc-text">10.3 每条指令看哪些灯</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E7%94%A8%E5%8D%95%E6%8C%87-DZ-%E8%BF%90%E8%A1%8C"><span class="toc-number">1.11.</span> <span class="toc-text">11. 用单指 DZ 运行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E8%BF%9E%E7%BB%AD%E8%BF%90%E8%A1%8C"><span class="toc-number">1.12.</span> <span class="toc-text">12. 连续运行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#13-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E9%87%8D%E6%96%B0%E5%88%9D%E5%A7%8B%E5%8C%96%E4%BC%9A%E5%BE%97%E5%88%B0%E4%B8%8D%E5%90%8C%E7%BB%93%E6%9E%9C"><span class="toc-number">1.13.</span> <span class="toc-text">13. 为什么不重新初始化会得到不同结果</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#14-%E6%95%B4%E6%9C%BA%E6%95%85%E9%9A%9C%E5%AE%9A%E4%BD%8D%E9%A1%BA%E5%BA%8F"><span class="toc-number">1.14.</span> <span class="toc-text">14. 整机故障定位顺序</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/06-CPU%E7%BB%84%E6%88%90%E4%B8%8E%E6%9C%BA%E5%99%A8%E6%8C%87%E4%BB%A4%E6%89%A7%E8%A1%8C%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册">计算机组成原理实验六：CPU 组成与机器指令执行零基础操作手册</a><time datetime="2026-12-16T02:00:00.000Z" title="发表于 2026-12-16 10:00:00">2026-12-16</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/05-%E5%BE%AE%E7%A8%8B%E5%BA%8F%E6%8E%A7%E5%88%B6%E5%99%A8%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验五：微程序控制器实验零基础操作手册">计算机组成原理实验五：微程序控制器实验零基础操作手册</a><time datetime="2026-12-16T01:50:00.000Z" title="发表于 2026-12-16 09:50:00">2026-12-16</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/04-%E6%95%B0%E6%8D%AE%E9%80%9A%E8%B7%AF%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验四：数据通路实验零基础操作手册">计算机组成原理实验四：数据通路实验零基础操作手册</a><time datetime="2026-12-16T01:40:00.000Z" title="发表于 2026-12-16 09:40:00">2026-12-16</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/03-%E5%8F%8C%E7%AB%AF%E5%8F%A3%E5%AD%98%E5%82%A8%E5%99%A8%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验三：双端口存储器实验零基础操作手册">计算机组成原理实验三：双端口存储器实验零基础操作手册</a><time datetime="2026-12-16T01:30:00.000Z" title="发表于 2026-12-16 09:30:00">2026-12-16</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/16/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/02-%E8%BF%90%E7%AE%97%E5%99%A8%E7%BB%84%E6%88%90%E5%AE%9E%E9%AA%8C/" title="计算机组成原理实验二：运算器组成实验零基础操作手册">计算机组成原理实验二：运算器组成实验零基础操作手册</a><time datetime="2026-12-16T01:20:00.000Z" title="发表于 2026-12-16 09:20:00">2026-12-16</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By Sanma</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.0</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.0"></script><script src="/js/main.js?v=5.7.0"></script><div class="js-pjax"><script>(() => {
+  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
+  const option = {"data-mapping":"pathname","data-strict":"0","data-reactions-enabled":"1","data-emit-metadata":"0","data-input-position":"bottom","data-lang":"zh-CN","loading":"lazy"}
+
+  const getGiscusTheme = theme => theme === 'dark' ? 'dark' : 'light'
+
+  const createScriptElement = config => {
+    const ele = document.createElement('script')
+    Object.entries(config).forEach(([key, value]) => {
+      ele.setAttribute(key, value)
+    })
+    return ele
+  }
+
+  const loadGiscus = (el = document, key) => {
+    const mappingConfig = isShuoshuo
+      ? { 'data-mapping': 'specific', 'data-term': key }
+      : { 'data-mapping': (option && option['data-mapping']) || 'pathname' }
+
+    const giscusConfig = {
+      src: 'https://giscus.app/client.js',
+      'data-repo': 'Sanma2333/Sanma2333.github.io',
+      'data-repo-id': 'R_kgDOVSCJ1Q',
+      'data-category-id': 'DIC_kwDOVSCJ1c4DJP0F',
+      'data-theme': getGiscusTheme(document.documentElement.getAttribute('data-theme')),
+      'data-reactions-enabled': '1',
+      crossorigin: 'anonymous',
+      async: true,
+      ...option,
+      ...mappingConfig
+    }
+
+    const scriptElement = createScriptElement(giscusConfig)
+
+    el.querySelector('#giscus-wrap').appendChild(scriptElement)
+
+    if (isShuoshuo) {
+      window.shuoshuoComment.destroyGiscus = () => {
+        if (el.children.length) {
+          el.innerHTML = ''
+          el.classList.add('no-comment')
+        }
+      }
+    }
+  }
+
+  const changeGiscusTheme = theme => {
+    const iframe = document.querySelector('#giscus-wrap iframe')
+    if (iframe) {
+      const message = {
+        giscus: {
+          setConfig: {
+            theme: getGiscusTheme(theme)
+          }
+        }
+      }
+      iframe.contentWindow.postMessage(message, 'https://giscus.app')
+    }
+  }
+
+  btf.addGlobalFn('themeChange', changeGiscusTheme, 'giscus')
+
+  if (isShuoshuo) {
+    'Giscus' === 'Giscus'
+      ? window.shuoshuoComment = { loadComment: loadGiscus }
+      : window.loadOtherComment = loadGiscus
+    return
+  }
+
+  if ('Giscus' === 'Giscus' || !false) {
+    if (false) btf.loadComment(document.getElementById('giscus-wrap'), loadGiscus)
+    else loadGiscus()
+  } else {
+    window.loadOtherComment = loadGiscus
+  }
+})()</script></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>
