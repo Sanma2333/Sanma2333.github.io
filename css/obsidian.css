@@ -1,0 +1,53 @@
+.obsidian-wikilink {
+  text-decoration: none;
+  border-bottom: 1px solid var(--font-color);
+}
+
+.obsidian-link-unresolved {
+  color: #d9534f;
+  border-bottom: 1px dashed currentColor;
+  cursor: help;
+}
+
+.obsidian-embed-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.8rem auto;
+}
+
+.obsidian-note-embed,
+.obsidian-callout {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border-left: 4px solid #448aff;
+  border-radius: 6px;
+  background: rgba(68, 138, 255, 0.1);
+}
+
+.obsidian-callout-title {
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.obsidian-callout-warning,
+.obsidian-callout-caution,
+.obsidian-callout-attention {
+  border-left-color: #ff9800;
+  background: rgba(255, 152, 0, 0.1);
+}
+
+.obsidian-callout-danger,
+.obsidian-callout-error,
+.obsidian-callout-failure,
+.obsidian-callout-bug {
+  border-left-color: #f44336;
+  background: rgba(244, 67, 54, 0.1);
+}
+
+.obsidian-callout-success,
+.obsidian-callout-tip {
+  border-left-color: #00bfa5;
+  background: rgba(0, 191, 165, 0.1);
+}
+
