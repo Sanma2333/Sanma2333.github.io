@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <title>TEC-9 实验交互模拟器</title>
+  <link rel="stylesheet" href="/tec9-simulator/simulator.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">TEC-9<span>实验模拟器</span></a>
+    <nav><a href="/2026/12/16/计算机组成原理/00-TEC-9实验总览与机器面板/">返回实验笔记</a></nav>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">COMPUTER ORGANIZATION LAB</p>
+        <h1>把实验机搬到浏览器里</h1>
+        <p>自己拨 SW、K 开关和控制信号，按 QD 看数据在哪条总线上、在哪个时钟沿被保存。模拟器用于理解原理，不会改变真实实验机。</p>
+      </div>
+      <a class="machine" href="/images/computer-organization/tec9-machine.jpg" target="_blank" rel="noreferrer">
+        <img src="/images/computer-organization/tec9-machine.jpg" alt="实验课 TEC-9 实验机面板参考图">
+        <span>查看真实实验机面板 ↗</span>
+      </a>
+    </section>
+
+    <section class="lab-tabs" id="lab-tabs" aria-label="选择实验"></section>
+    <section class="workbench">
+      <div class="lab-heading"><div><p class="eyebrow" id="lab-kicker"></p><h2 id="lab-title"></h2><p id="lab-summary"></p></div><button class="button button-quiet" id="reset-button">复位本实验</button></div>
+      <div class="notice" id="lab-note"></div>
+      <div id="lab-content"></div>
+    </section>
+    <section class="bottom-help"><b>读模拟器的顺序</b><span>① 看当前 SW/K 与控制信号</span><span>② 看谁驱动 DBUS</span><span>③ 按 QD，看 T2/T3/T4 谁保存数据</span><span>④ 查看最下面的操作记录</span></section>
+    <footer>教学模型 · 数值按本系列实验笔记配置 · <a href="/2026/12/16/计算机组成原理/00-TEC-9实验总览与机器面板/">打开总览和六个实验的完整步骤</a></footer>
+  </main>
+  <script src="/tec9-simulator/simulator.js"></script>
+</body>
+</html>
