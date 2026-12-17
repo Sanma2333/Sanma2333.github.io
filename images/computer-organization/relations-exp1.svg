@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820">
+  <defs>
+    <marker id="data" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L10,3 L0,6 Z" fill="#16a765"/></marker>
+    <marker id="ctrl" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L10,3 L0,6 Z" fill="#2878d0"/></marker>
+    <style>
+      .title{font:700 34px 'Microsoft YaHei',sans-serif;fill:#172033}.sub{font:20px 'Microsoft YaHei',sans-serif;fill:#475569}.box{fill:#fff;stroke:#344054;stroke-width:3;rx:14}.name{font:700 25px 'Microsoft YaHei',sans-serif;fill:#172033;text-anchor:middle}.desc{font:18px 'Microsoft YaHei',sans-serif;fill:#475569;text-anchor:middle}.data{fill:none;stroke:#16a765;stroke-width:7;marker-end:url(#data)}.ctrl{fill:none;stroke:#2878d0;stroke-width:4;stroke-dasharray:10 8;marker-end:url(#ctrl)}.ct{font:700 18px 'Microsoft YaHei',sans-serif;fill:#165fa7}.note{fill:#fff7e6;stroke:#f59e0b;stroke-width:2;rx:12}.nt{font:18px 'Microsoft YaHei',sans-serif;fill:#7c4a03}.legend{font:18px 'Microsoft YaHei',sans-serif;fill:#334155}
+    </style>
+  </defs>
+  <rect width="1400" height="820" fill="#f7fafc"/>
+  <text x="70" y="62" class="title">实验一：寄存器实验——ER、RF 与 DBUS 的关系</text>
+  <text x="70" y="98" class="sub">读图顺序：绿色看数据怎么走；蓝色虚线看谁开门；橙色框看按 QD 后在哪个时钟沿真正保存。</text>
+
+  <rect x="70" y="260" width="200" height="115" class="box"/><text x="170" y="304" class="name">SW7～SW0</text><text x="170" y="338" class="desc">8 位数据开关</text>
+  <rect x="330" y="260" width="170" height="115" class="box"/><text x="415" y="304" class="name">三态门</text><text x="415" y="338" class="desc">SW_BUS 控制</text>
+  <rect x="565" y="220" width="190" height="195" class="box"/><text x="660" y="292" class="name">DBUS</text><text x="660" y="326" class="desc">公共数据道路</text><text x="660" y="356" class="desc">同一时刻只能</text><text x="660" y="384" class="desc">一个来源输出</text>
+  <rect x="830" y="260" width="190" height="115" class="box"/><text x="925" y="304" class="name">ER</text><text x="925" y="338" class="desc">写入前暂存</text>
+  <rect x="1110" y="205" width="220" height="225" class="box"/><text x="1220" y="255" class="name">RF 寄存器堆</text><text x="1220" y="295" class="desc">R0 / R1 / R2 / R3</text><text x="1220" y="335" class="desc">一个 WR 写口</text><text x="1220" y="370" class="desc">两个读口 A、B</text>
+
+  <path d="M270 317 H330" class="data"/><path d="M500 317 H565" class="data"/><path d="M755 317 H830" class="data"/><path d="M1020 317 H1110" class="data"/>
+  <text x="280" y="292" class="ct">SW_BUS=1</text><text x="775" y="292" class="ct">LDER=1</text><text x="1028" y="292" class="ct">WRD=1</text>
+  <path d="M925 470 V375" class="ctrl"/><text x="790" y="493" class="ct">T4 上升沿：DBUS → ER</text>
+  <path d="M1220 495 V430" class="ctrl"/><text x="1080" y="520" class="ct">T2 上升沿：ER → R[WR1:WR0]</text>
+
+  <rect x="1040" y="585" width="290" height="105" class="box"/><text x="1185" y="625" class="name">B / RS 读口</text><text x="1185" y="660" class="desc">RS1:RS0 选择 R0～R3</text>
+  <path d="M1220 430 V585" class="data"/><path d="M1040 638 H660 V415" class="data"/>
+  <text x="835" y="620" class="ct">RS_BUS=1：B 口重新送回 DBUS</text>
+
+  <rect x="70" y="560" width="620" height="145" class="note"/>
+  <text x="95" y="600" class="nt">写入必须分两步：</text><text x="95" y="635" class="nt">① SW_BUS=1、LDER=1，按 QD：在 T4 把 DBUS 存进 ER。</text><text x="95" y="670" class="nt">② 选择 WR1:WR0、WRD=1，再按 QD：在 T2 把 ER 写进 RF。</text>
+  <line x1="75" y1="760" x2="135" y2="760" stroke="#16a765" stroke-width="7"/><text x="150" y="767" class="legend">数据路径</text><line x1="300" y1="760" x2="360" y2="760" stroke="#2878d0" stroke-width="4" stroke-dasharray="10 8"/><text x="375" y="767" class="legend">控制／时钟</text>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="980" viewBox="0 0 1600 980">
+  <defs><marker id="d" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0 0L10 3L0 6Z" fill="#16a765"/></marker><marker id="c" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0 0L10 3L0 6Z" fill="#2878d0"/></marker><style>.title{font:700 34px 'Microsoft YaHei';fill:#172033}.sub{font:20px 'Microsoft YaHei';fill:#475569}.box{fill:white;stroke:#344054;stroke-width:3;rx:14}.name{font:700 23px 'Microsoft YaHei';fill:#172033;text-anchor:middle}.desc{font:16px 'Microsoft YaHei';fill:#475569;text-anchor:middle}.data{fill:none;stroke:#16a765;stroke-width:7;marker-end:url(#d)}.ctrl{fill:none;stroke:#2878d0;stroke-width:4;stroke-dasharray:10 8;marker-end:url(#c)}.ct{font:700 16px 'Microsoft YaHei';fill:#165fa7}.note{fill:#fff7e6;stroke:#f59e0b;stroke-width:2;rx:12}.nt{font:17px 'Microsoft YaHei';fill:#7c4a03}.stage{fill:#eef6ff;stroke:#60a5fa;stroke-width:2;rx:10}.st{font:700 18px 'Microsoft YaHei';fill:#174e8c;text-anchor:middle}</style></defs>
+  <rect width="1600" height="980" fill="#f7fafc"/><text x="55" y="58" class="title">实验六：整机 CPU——取指、译码、执行、写回怎样串起来</text><text x="55" y="94" class="sub">一条机器指令先由 PC 找到 RAM，再进入 IR；控制器根据 IR 高四位运行微程序，低四位选择 RF 中的寄存器。</text>
+  <rect x="60" y="160" width="180" height="105" class="box"/><text x="150" y="200" class="name">PC</text><text x="150" y="235" class="desc">下一条指令地址</text>
+  <rect x="320" y="150" width="180" height="120" class="box"/><text x="410" y="193" class="name">AR2</text><text x="410" y="228" class="desc">RAM 右端口地址</text><text x="410" y="252" class="desc">M3=0 来自 PC</text>
+  <rect x="600" y="140" width="230" height="140" class="box"/><text x="715" y="182" class="name">RAM 右端口</text><text x="715" y="218" class="desc">按 AR2 取机器指令</text><text x="715" y="250" class="desc">CER=1</text>
+  <rect x="930" y="150" width="190" height="120" class="box"/><text x="1025" y="193" class="name">IR</text><text x="1025" y="228" class="desc">当前机器指令</text><text x="1025" y="252" class="desc">LDIR=1，T4</text>
+  <rect x="1240" y="130" width="300" height="170" class="box"/><text x="1390" y="175" class="name">微程序控制器</text><text x="1390" y="210" class="desc">IR7～IR4 选择 ADD/LDA...</text><text x="1390" y="243" class="desc">逐条输出微命令</text><text x="1390" y="273" class="desc">T1～T4 控制数据通路</text>
+  <path d="M240 212H320" class="data"/><path d="M500 212H600" class="data"/><path d="M830 212H930" class="data"/><path d="M1120 190H1240" class="data"/><text x="1135" y="174" class="ct">IR7～IR4</text>
+
+  <rect x="70" y="470" width="230" height="205" class="box"/><text x="185" y="515" class="name">RF</text><text x="185" y="550" class="desc">R0～R3</text><text x="185" y="582" class="desc">IR3:IR2 选 Rs</text><text x="185" y="614" class="desc">IR1:IR0 选 Rd/WR</text><text x="185" y="646" class="desc">WRD 时写回</text>
+  <rect x="410" y="445" width="190" height="110" class="box"/><text x="505" y="486" class="name">DR1</text><text x="505" y="520" class="desc">B = 源 Rs</text>
+  <rect x="410" y="610" width="190" height="110" class="box"/><text x="505" y="651" class="name">DR2</text><text x="505" y="685" class="desc">A = 目的 Rd</text>
+  <rect x="720" y="505" width="230" height="150" class="box"/><text x="835" y="548" class="name">ALU</text><text x="835" y="583" class="desc">加／减／与／直通</text><text x="835" y="616" class="desc">结果经 ALU_BUS</text>
+  <rect x="1060" y="510" width="220" height="130" class="box"/><text x="1170" y="552" class="name">DBUS</text><text x="1170" y="587" class="desc">整机数据交换中心</text><text x="1170" y="615" class="desc">一次一个来源</text>
+  <rect x="1345" y="485" width="190" height="105" class="box"/><text x="1440" y="524" class="name">ER</text><text x="1440" y="558" class="desc">写回 RF 前暂存</text>
+  <rect x="1345" y="650" width="190" height="120" class="box"/><text x="1440" y="691" class="name">AR1</text><text x="1440" y="724" class="desc">数据 RAM 地址</text><text x="1440" y="748" class="desc">LDA / STA 使用</text>
+  <rect x="1055" y="705" width="230" height="130" class="box"/><text x="1170" y="747" class="name">RAM 左端口</text><text x="1170" y="782" class="desc">LDA 读数据</text><text x="1170" y="812" class="desc">STA 写数据</text>
+  <path d="M300 525H410" class="data"/><path d="M300 635H410" class="data"/><path d="M600 500H720" class="data"/><path d="M600 665H680V620H720" class="data"/><path d="M950 580H1060" class="data"/>
+  <path d="M1280 555H1345" class="data"/>
+  <path d="M1280 610H1315V710H1345" class="data"/>
+  <path d="M1345 710H1285" class="data"/>
+  <path d="M1055 770H1015V615H1060" class="data"/>
+  <path d="M1170 640V705" class="data"/>
+  <path d="M300 570H350V430H1010V560H1060" class="data"/>
+  <path d="M1535 535H1570V840H185V675" class="data"/>
+  <text x="1288" y="540" class="ct">LDER：DBUS → ER</text><text x="1290" y="695" class="ct">LDAR1：DBUS → AR1</text><text x="970" y="750" class="ct">CEL/LRW</text><text x="560" y="438" class="ct">LDDR1/2</text><text x="705" y="685" class="ct">M/S/CN#</text><text x="580" y="417" class="ct">RS_BUS：RF → DBUS（地址或 STA 数据）</text><text x="660" y="860" class="ct">WRD：ER → RF 写回</text>
+  <path d="M1025 270V380H185V470" class="ctrl"/><text x="500" y="365" class="ct">IR3～IR0 → RS/RD/WR 选择线</text><path d="M1390 300V420H835V505" class="ctrl"/><text x="1050" y="407" class="ct">微命令：LD、BUS、CE、RW、ALU 功能</text>
+
+  <rect x="55" y="865" width="1480" height="70" class="note"/><text x="80" y="905" class="nt">完整循环：PC → AR2 → RAM右口 → IR（取指）→ 控制器译码 → RF/ALU/RAM左口执行 → ER/WRD写回 → PC+1 → 下一条指令。</text>
+  <rect x="80" y="335" width="220" height="55" class="stage"/><text x="190" y="370" class="st">① 取指 Fetch</text><rect x="390" y="335" width="220" height="55" class="stage"/><text x="500" y="370" class="st">② 译码 Decode</text><rect x="700" y="335" width="220" height="55" class="stage"/><text x="810" y="370" class="st">③ 执行 Execute</text><rect x="1010" y="335" width="220" height="55" class="stage"/><text x="1120" y="370" class="st">④ 写回 Write Back</text>
+</svg>
